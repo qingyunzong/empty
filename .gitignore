@@ -1,0 +1,6 @@
+build/
+build-*/
+gsb_demo_nvme/
+*.o
+*.obj
+compile_commands.json
