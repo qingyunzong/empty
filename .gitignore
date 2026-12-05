@@ -1,0 +1,7 @@
+/build/
+/build-asan/
+/build-check/
+*.img
+*.o
+*.obj
+compile_commands.json
