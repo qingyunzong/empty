@@ -1,0 +1,7 @@
+/build/
+*.o
+*.a
+gpt_tests
+gpttool
+*.img
+*.tmp
