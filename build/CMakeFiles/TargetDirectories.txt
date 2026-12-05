@@ -1,0 +1,5 @@
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48254/workspace-2/build/CMakeFiles/hot_page.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48254/workspace-2/build/CMakeFiles/hot_page_test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48254/workspace-2/build/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48254/workspace-2/build/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48254/workspace-2/build/CMakeFiles/rebuild_cache.dir

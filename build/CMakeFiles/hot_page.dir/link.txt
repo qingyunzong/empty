@@ -1,0 +1,2 @@
+/usr/bin/ar qc libhot_page.a CMakeFiles/hot_page.dir/src/hot_page.cpp.o
+/usr/bin/ranlib libhot_page.a
