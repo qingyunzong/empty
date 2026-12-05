@@ -1,1 +1,167 @@
-高性能有序键值文件格式（LevelDB / RocksDB BlockBasedTable 架构）通过前缀压缩（Prefix Compression）与定期重启点（Restart Points，例如每 16 条记录存一次完整键并记录页内字节偏移数组）大幅压缩数据块与索引块体积，同时针对超大 SSTable 采用两级分区索引（Two-Level Partitioned Index：顶层索引指向多个索引分区块，再定位数据块）避免单次加载百兆索引。请为有序键值存储引擎实现一套可嵌入的 C++17 SSTable 前缀压缩块与两级分区索引编解码核心库（零第三方依赖，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）严格按 Varint 三元组 `(shared_bytes, unshared_bytes, value_len) + key_delta + value` 编码 Data Block 与尾部定长 4 字节 `restart_offset[] + num_restarts` 数组；实现二分重启点数组 + 段内线性解码的双向迭代器（`Seek`、`SeekForPrev`、`Next`、`Prev`），注意 `Prev()` 跨重启点边界逆向定位的精确处理；2）最短分隔键（FindShortestSeparator）与最短后继键（FindShortSuccessor）优化：在生成索引块条目时，计算严格满足 `last_key_in_block <= sep < first_key_in_next_block` 的最短字节串以压缩索引体积；3）两级分区索引构建与检索：按可配置 `index_block_size` 将索引项切分为多个子索引块并生成顶层索引块与定长 Footer（含魔数与每块尾部 CRC32C 校验和）；支持完整区间正向/反向扫描以及块校验和篡改检测。测试须覆盖大量共长前缀键（含二进制含 `0x00` 键）的 `Seek`/`SeekForPrev`/`Prev`/`Next` 全遍历一致性、最短分隔键不变量校验、两级分区索引跨多分区边界查找以及单字节损坏拦截。
+# SSTable Prefix-Compressed Block and Two-Level Index
+
+A dependency-free, embeddable C++17 implementation of the core
+BlockBasedTable encoding used by LevelDB/RocksDB-style ordered key-value
+stores. The library provides prefix-compressed data/index blocks, restart
+points with bidirectional iteration, shortest separator/successor keys,
+configurable partitioned index blocks, a top-level index, a fixed footer, and
+CRC32C tamper detection.
+
+The project builds with:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+All library and test targets compile with
+`-Wall -Wextra -Wconversion -Werror`.
+
+## Public API
+
+- `include/sstable/block.h`: `BlockBuilder`, `Block`, and `BlockIterator`.
+- `include/sstable/separator.h`: `FindShortestSeparator` and
+  `FindShortSuccessor`.
+- `include/sstable/table.h`: `TableOptions`, `TableBuilder`, `TableReader`,
+  and `TableIterator`.
+- `include/sstable/footer.h`: fixed footer and `BlockHandle` encoding.
+- `include/sstable/byte_utils.h`: Varint32, little-endian fixed integers, and
+  software CRC32C.
+- `include/sstable/status.h`: `Status` and `Result<T>`.
+
+## Block encoding
+
+Every record is encoded as the LevelDB-compatible Varint triple:
+
+```text
+shared_bytes(varint32)
+unshared_bytes(varint32)
+value_length(varint32)
+key_delta(unshared_bytes)
+value(value_length)
+```
+
+At every restart point (default every 16 records, configurable),
+`shared_bytes` is zero and the complete key is stored. The block trailer is:
+
+```text
+restart_offset[0] : uint32 LE
+...
+restart_offset[num_restarts - 1] : uint32 LE
+num_restarts : uint32 LE
+```
+
+`BlockIterator::Seek` binary-searches restart keys, then decodes the selected
+restart segment linearly. `SeekForPrev` selects the last restart key not
+greater than the target and scans forward to the largest matching record.
+`Prev` handles both within-segment movement and exact crossing to the final
+record of the previous restart segment.
+
+Keys are compared as unsigned byte strings, so keys containing `0x00` and
+other binary bytes are supported.
+
+## Separator optimization
+
+For adjacent data blocks with last key `a` and first key `b`,
+`FindShortestSeparator(a, b)` returns a shortest byte string `s` satisfying:
+
+```text
+a <= s < b
+```
+
+The implementation considers truncated increment-prefix candidates and the
+special boundary where the direct increment equals the next block's first
+key. `FindShortSuccessor` returns the shortest strict successor; an
+all-`0xff` key is extended with `0x00`.
+
+## Two-level partitioned table
+
+`TableBuilder` writes:
+
+1. Prefix-compressed data blocks, each followed by `uint32 LE CRC32C`.
+2. One index entry per data block: shortest separator -> encoded
+   `BlockHandle(offset, size, crc32c)`.
+3. Index entries are grouped into sub-index blocks according to
+   `TableOptions::index_block_size`. Each sub-index block is itself a
+   prefix-compressed restart block and has a CRC32C frame.
+4. A top-level prefix-compressed index contains one entry per index
+   partition. Its key is the shortest separator between the last data key
+   covered by partition `p` and the first data key covered by partition
+   `p + 1`; the final key is a shortest successor. Its value is the
+   partition `BlockHandle`.
+5. A fixed 128-byte `Footer` contains the `SSTBLK2\0` magic, format version,
+   top-index handle and CRC, block/partition/key counts, and a CRC32C over
+   the covered footer fields.
+
+`TableReader::Open` verifies the footer and top-index CRC. Index partitions
+and data blocks are loaded lazily and cached through shared blocks.
+`TableIterator` supports `Seek`, `SeekForPrev`, `Next`, `Prev`,
+`SeekToFirst`, and `SeekToLast` across data-block, index-partition, and
+top-index boundaries. CRC or structural failures are returned as
+`StatusCode::Corruption` and exposed through iterator `status()`.
+
+## Usage example
+
+```cpp
+#include "sstable/table.h"
+
+#include <iostream>
+
+using namespace sstable;
+
+int main() {
+  TableOptions options;
+  options.restart_interval = 16;
+  options.data_block_size = 4096;
+  options.index_block_size = 1024;
+
+  TableBuilder builder(options);
+  if (!builder.Add("user:1", "Alice").ok()) return 1;
+  if (!builder.Add("user:2", "Bob").ok()) return 1;
+
+  Result<std::string> built = builder.Finish();
+  if (!built.ok()) return 1;
+  std::string file_bytes = built.Take();
+
+  Result<TableReader> opened = TableReader::Open(std::move(file_bytes));
+  if (!opened.ok()) return 1;
+  TableReader reader = opened.Take();
+
+  TableIterator it = reader.NewIterator();
+  it.Seek("user:2");
+  if (it.Valid() && it.key() == "user:2") {
+    std::cout << std::string(it.value()) << '\n';
+  }
+
+  for (it.SeekToFirst(); it.Valid(); it.Next()) {
+    std::cout << std::string(it.key()) << " = "
+              << std::string(it.value()) << '\n';
+  }
+  return it.status().ok() ? 0 : 1;
+}
+```
+
+Direct block usage follows the same builder/parse/iterator pattern in
+`tests/sstable_tests.cpp`.
+
+## Test coverage
+
+The self-contained test executable covers:
+
+- Exact Varint triple and restart-array byte layout.
+- Tens of thousands of long common-prefix keys containing embedded `0x00` and
+  high bytes.
+- Forward/reverse traversal and exact/random `Seek`/`SeekForPrev` results
+  against `std::lower_bound`/`std::upper_bound`.
+- `Prev` across restart segments and data/index/top partition boundaries.
+- Separator invariants and brute-force shortest-length checks over small byte
+  alphabets.
+- Multi-partition table lookup, full forward/reverse scans, point `Get`, and
+  randomized target checks.
+- Single-byte mutations in data, index partition, top index, CRC trailer,
+  footer checksummed bytes, and magic, all intercepted as corruption.
+- CRC32C known vectors and an empty-key table.
+
+The test binary also runs cleanly under AddressSanitizer and UndefinedBehavior
+Sanitizer when LeakSanitizer is unavailable in the execution environment.
