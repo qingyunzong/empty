@@ -1,1 +1,94 @@
-新一代 AI 加速器（Transformer Engine / Hopper FP8 架构）采用 8 位浮点格式 `E4M3`（前向权重与激活，无 `Inf`，最大有限值 `448.0`，仅 `0x7F/0xFF` 为 `NaN`）与 `E5M2`（反向梯度，更大动态范围，最大有限值 `57344.0`，保留 IEEE `Inf/NaN`），由于单步动态范围极窄，训练框架采用“延迟缩放（Delayed Scaling）”机制：利用过去 `W` 个迭代步的绝对最大值环形历史窗口 `amax_history` 提前预测下一步的缩放因子 `scale`。请为低精度训练运行时实现一套可嵌入的 C++17 FP8 软编解码与延迟缩放引擎库（仅依赖标准库，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）严格按 OFP8（OCP FP8 v1.0）规范实现 `float32 <-> E4M3` 与 `float32 <-> E5M2` 比特级编解码：精确处理次正规数（Subnormal）、就近舍入到偶数（Round-to-Nearest-Even）、溢出饱和到最大有限值（防产生 `NaN/Inf`）、负零 `-0.0` 以及两种格式各自的特殊值编码差异；2）延迟缩放管理器：为每个张量维护定长 `amax_history` 环形队列与可配置聚合策略（`MAX` 或 `MOST_RECENT`）及安全裕度 `margin`（`scale = fp8_max / (amax * 2^margin)`），支持防 `amax=0` 除零保护与 `scale` 越界钳位；3）跨数据并行 Rank 的 `amax` 全局归约与反向梯度溢出（Underflow/Overflow）动态告警：在缩放量化期间同步采集本步真实 `amax` 写入历史槽位，供下一步步进 `update_scales()` 原子滚动更新。测试须穷举全部 256 个 `E4M3` 和 `E5M2` 字节码往返解码校验、验证次正规与偶数舍入边界、以及多步幅值突变下延迟缩放窗口跟踪收敛。
+# FP8 Delayed Scaling Engine
+
+A dependency-free C++17 runtime for OCP/OFP8 `E4M3` and `E5M2` software
+codec, ring-buffer delayed scaling, rank-wide `amax` reduction, and
+overflow/underflow alerts.
+
+## Layout
+
+- `include/fp8/fp8_codec.hpp` — public FP8 format and codec API.
+- `include/fp8/delayed_scaling.hpp` — ring history, scale policy, manager,
+  reduction interface, alert sink, and quantization pipeline.
+- `include/fp8/fp8.hpp` — umbrella header.
+- `src/fp8_codec.cpp` — exact f32 ↔ FP8 bit conversion and RNE rounding.
+- `src/delayed_scaling.cpp` — delayed scaling and quantization implementation.
+- `tests/test_fp8.cpp` — exhaustive byte-code and convergence tests.
+
+## Build and test
+
+```sh
+cmake -S . -B build
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The library and tests are compiled with
+`-Wall -Wextra -Wconversion -Werror` under C++17.
+
+## Codec semantics
+
+- `E4M3`: bias `7`, 3 mantissa bits, finite maximum `448.0` (`0x7E`);
+  `0x7F/0xFF` are the only NaN codes and there is no infinity code.
+  Out-of-range finite values saturate to `0x7E/0xFE`.
+- `E5M2`: bias `15`, 2 mantissa bits, finite maximum `57344.0` (`0x7B`);
+  `0x7C/0xFC` are infinity and exponent-all-ones/nonzero-mantissa codes are
+  NaN. Overflow follows the IEEE-like format path and produces infinity.
+- Subnormals, signed zero, sign preservation, and round-to-nearest-even are
+  handled with exact f32 integer decomposition and power-of-two tie rounding.
+
+## Delayed scaling usage
+
+```cpp
+#include "fp8/fp8.hpp"
+
+fp8::ScalePolicy policy;
+policy.history_length = 8;
+policy.aggregation = fp8::AmaxAggregation::Max; // or MostRecent
+policy.margin = 0;
+
+fp8::DelayedScaleManager manager(policy);
+manager.register_tensor("activation", fp8::Fp8Format::E4M3);
+
+std::vector<float> input = {0.25F, 1.5F, -3.0F};
+std::vector<std::uint8_t> output(input.size());
+
+// Uses the scale predicted from previous history, quantizes with it,
+// collects this step's unscaled amax, and writes the ring slot.
+fp8::QuantizationStats stats = fp8::quantize_and_record(
+    manager, "activation", input.data(), output.data(), input.size());
+
+// Roll the window and publish the scale for the next iteration.
+fp8::ScaleUpdateResult next_scale = manager.update_scales("activation", step);
+```
+
+The published scale is:
+
+```text
+scale = fp8_max / (aggregate_amax * 2^margin)
+```
+
+`aggregate_amax` is either the maximum over the fixed-length ring or the
+most recent observation. Zero/non-finite amax uses `zero_amax_scale`;
+computed scales are clamped to `min_scale`/`max_scale`. Zero-amax and
+scale-clamp events are reported through `manager.alerts()`.
+
+## Cross-rank reduction and alerts
+
+For a custom distributed backend, wrap `MPI_Allreduce`/NCCL in
+`fp8::FunctionAmaxReducer` and pass it to `quantize_and_record`. The reducer
+receives the local unscaled `amax` and must return the data-parallel maximum.
+For tests or single-process simulation, `fp8::RankAmaxGather` and
+`fp8::reduce_amax_max` provide the same MAX reduction.
+
+Each quantization report contains local/global recorded amax, used scale,
+zero/subnormal/overflow/NaN counts, and alert flags. `AlertSink` stores
+structured events and optionally invokes a callback for runtime logging or
+metrics.
+
+## Verification
+
+The test executable enumerates all 256 codes for both formats, verifies
+decode/encode identity and special-value classification, checks every
+adjacent representable-code tie for RNE behavior, exercises subnormal and
+saturation boundaries, and validates four-step window tracking under sudden
+amplitude changes for both `MAX` and `MOST_RECENT` aggregation.
