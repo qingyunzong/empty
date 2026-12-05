@@ -1,0 +1,14 @@
+build/
+build-*/
+build-san/
+*.o
+*.obj
+compile_commands.json
+*.gcno
+*.gcda
+
+# 编辑器/系统文件
+.vscode/
+.idea/
+*.swp
+.DS_Store

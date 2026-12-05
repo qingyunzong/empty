@@ -1,0 +1,2 @@
+add_executable(dm_integrity_basic basic_usage.cpp)
+target_link_libraries(dm_integrity_basic PRIVATE dm_integrity)
