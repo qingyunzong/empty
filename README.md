@@ -1,1 +1,47 @@
-多卡 AI 服务器内部往往混合了 NVLink 直连、NVSwitch 全互联、PCIe Switch、跨 NUMA CPU Socket（UPI/QPI）以及多张 RDMA NIC，若集合通信库盲目按 Rank 编号 `0 -> 1 -> 2 -> ...` 建环，流量可能反复跨越低带宽 QPI 总线造成数倍性能雪崩。请为分布式训练通信层实现一个可嵌入的 C++17 硬件拓扑建模与高带宽 Ring/Tree 集合通道搜索库（仅依赖标准库，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）异构物理拓扑图建模：支持 `GPU`、`NVSWITCH`、`PCIE_SWITCH`、`CPU_NUMA`、`NIC` 五类节点与带双向带宽容量、延迟及链接类型（`NVL`、`PIX`、`PXB`、`PHB`、`SYS`、`NET`）的边；计算任意两张 GPU 及 GPU 到 NIC 的最优路径瓶颈带宽与跳数，并自动为每张 GPU 绑定最近亲和 NIC（均衡分摊避免多卡挤占单网卡）；2）最大瓶颈带宽哈密顿环（Ring）与双二叉树（Double Binary Tree）搜索：给定目标通道数 `nchannels`，通过带剪枝的回溯/启发式搜索在满足最低带宽下限约束下寻找覆盖全部 GPU 的高带宽环路（优先走 NVLink/NVSwitch，避开跨 Socket `SYS` 边），并在边带宽共享模型下为多条并行通道分配边流量配额以最大化总聚合带宽；3）跨机多节点拓扑拼接：在多机场景下自动选定每机入口/出口 NIC 及对应亲和 GPU，拼装全局跨机环与跨机树并保证无环路冲突与节点全覆盖。测试须覆盖 8 卡 Hybrid Cube Mesh、双 Socket PCIe 拓扑、单 NVLink 降级故障拓扑下的自动绕行以及双二叉树互补叶/内部节点负载均衡验证。
+# TopoComm
+
+TopoComm 是一个仅依赖 C++17 标准库的可嵌入硬件拓扑与集合通信通道搜索库。它面向 NVLink/NVSwitch、PCIe Switch、NUMA Socket 和 RDMA NIC 混合拓扑，输出高带宽 Ring、Double Binary Tree 以及多机拼接方案。
+
+## 模块
+
+- `include/topo_comm/topology.hpp`：异构节点、双向物理边、故障开关、最优路径和 NIC 亲和分配。
+- `include/topo_comm/planner.hpp`：哈密顿 Ring、Double Binary Tree、共享边配额和最大最小公平带宽分配。
+- `include/topo_comm/distributed.hpp`：多主机 entry/exit NIC 选择、跨机 Ring、主机链 Tree 和全局覆盖/无环校验。
+
+## 快速使用
+
+```cpp
+#include <topo_comm/distributed.hpp>
+
+topo_comm::Topology topology;
+size_t gpu0 = topology.addNode(topo_comm::NodeType::GPU, "gpu0");
+size_t gpu1 = topology.addNode(topo_comm::NodeType::GPU, "gpu1");
+topology.addLink(gpu0, gpu1, 180.0, 0.08, topo_comm::LinkType::NVL);
+
+topo_comm::PathResult path = topology.findPath(gpu0, gpu1);
+topo_comm::SearchOptions options;
+options.nchannels = 2;
+options.minBandwidthGbps = 50.0;
+topo_comm::RingPlan ring = topo_comm::RingPlanner(topology).search(options);
+topo_comm::TreePlan tree = topo_comm::TreePlanner(topology).search(options);
+topo_comm::GlobalRingPlan globalRing =
+    topo_comm::DistributedPlanner(topology).buildGlobalRing(options);
+```
+
+路径按瓶颈带宽、跳数、延迟、`SYS` 边数量和非 NVLink 边数量的字典序选择。NIC 绑定使用最小费用最大流，保证每张 GPU 选择可达的最佳路径，同时每个 NIC 最多承载 `ceil(GPU / NIC)` 张 GPU。
+
+## 构建与测试
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+测试目标使用 `-Wall -Wextra -Wconversion -Werror`，覆盖：
+
+- 8 卡 Hybrid Cube Mesh 的 NVSwitch/NVLink Ring、多 NIC 均衡和共享带宽配额。
+- 双 Socket PCIe 拓扑的本 Socket 优先与受限 `SYS` 跨越。
+- 单 NVLink 降级禁用后的 NVSwitch 自动绕行。
+- Double Binary Tree 内部/叶子节点互补、二叉度约束和通道带宽。
+- 双机 RDMA `NET` 拓扑的全局 Ring、entry/exit NIC、主机链 Tree、全覆盖和无环校验。
