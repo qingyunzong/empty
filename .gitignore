@@ -1,0 +1,6 @@
+build/
+build-*/
+*.o
+*.a
+test_ffs
+compile_commands.json
