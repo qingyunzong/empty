@@ -1,0 +1,37 @@
+Start testing: Dec 06 02:30 CST
+----------------------------------------------------------
+1/1 Testing: lora_sgmv_tests
+1/1 Test: lora_sgmv_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48277/workspace/build/lora_sgmv_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48277/workspace/build
+"lora_sgmv_tests" start time: Dec 06 02:30 CST
+Output:
+----------------------------------------------------------
+[ PASS ] sgmv_mixed_ranks_match_reference_and_per_sample_path
+[ PASS ] sgmv_scale_and_passthrough_semantics
+[ PASS ] sgmv_rejects_unpinned_adapter
+[ PASS ] pool_tiered_load_counts_hits
+[ PASS ] pool_high_pressure_churns_adapters_through_tiers
+[ PASS ] pool_pin_guards_never_evict_active_adapters
+[ PASS ] pool_batch_pin_is_all_or_nothing
+[ PASS ] pool_lru_evicts_least_recently_used
+[ PASS ] pool_lfu_evicts_least_frequently_used
+[ PASS ] pool_host_cache_evicts_under_byte_pressure
+[ PASS ] pool_unknown_and_unsupported_rank_rejected
+[ PASS ] scheduler_splits_oversized_queue_into_feasible_sub_batches
+[ PASS ] scheduler_clusters_requests_by_adapter
+[ PASS ] scheduler_aging_prevents_cold_tenant_starvation
+[ PASS ] scheduler_without_aging_hot_tenant_dominates
+[ PASS ] scheduler_passthrough_requests_consume_no_device_slots
+[ PASS ] integration_schedule_pin_and_compute_under_churn
+
+17 passed, 0 failed, 17 total
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"lora_sgmv_tests" end time: Dec 06 02:30 CST
+"lora_sgmv_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 02:30 CST

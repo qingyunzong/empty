@@ -1,0 +1,2 @@
+/usr/bin/ar qc liblora_sgmv.a CMakeFiles/lora_sgmv.dir/src/lora_sgmv.cpp.o
+/usr/bin/ranlib liblora_sgmv.a
