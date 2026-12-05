@@ -1,1 +1,52 @@
-实时日志管道与列式内存压缩引擎广泛采用 LZ4 Frame Format（v1.6.1）以获得 GB/s 级解压速度，其关键特性包括支持依赖块（Dependent Blocks，跨 64 KiB 滑动历史窗口引用前序块数据）、外部预置字典（`DictID`）、独立块校验与全帧内容校验（xxHash32）以及可跳过的 Skippable Frames。请为日志存储与传输引擎实现一套可嵌入的 C++17 LZ4 Frame 流式编解码核心库（零外部依赖，内置标准 xxHash32，开启 `-Wall -Wextra -Wconversion -Werror`）。实现要点：1）严格按官方 LZ4 Frame 二进制规范编解码魔数 `0x184D2204`、FLG/BD 标志字节、可选 8 字节 `Content Size`、可选 4 字节 `DictID`、单字节 Header Checksum（`(xxHash32 >> 8) & 0xFF`）、带最高位未压缩标志的 Data Block、EndMark `0x00000000`、可选 4 字节 `Content Checksum` 以及 `0x184D2A50..0x184D2A5F` Skippable Frames；2）LZ4 Block 编解码与 64 KiB 依赖块历史窗口：精确处理 `matchLength < offset` 与 `offset < matchLength` 的字节重叠拷贝（如 `offset=1` RLE 展开）、末 5 字节必须为纯字面量且末 12 字节禁止启动新匹配的官方安全边界规则、以及在 Dependent Block 模式下维护跨块 64 KiB 环形/滑动前缀字典与外部初始字典预热；3）真正支持任意块大小切分（如逐字节或随机 17 字节分片喂入）的增量流式压缩器与解压器，并在检测到 Header Checksum、Block Checksum、Content Checksum 或 `Content Size` 不匹配及越界 `offset` 时立即报错。测试须覆盖 Dependent/Independent 双模式、外部字典压缩解压、Skippable Frame 跳过、重叠拷贝边界与随机分片流式往返校验。
+# lz4frame_core
+
+可嵌入的 C++17 LZ4 Frame（规范 v1.6.1）流式编解码核心库，零外部依赖，内置标准
+xxHash32 实现，使用 `-Wall -Wextra -Wconversion -Werror` 严格编译。
+
+## 目录结构
+
+- `include/lz4frame/lz4frame.hpp`：公共 API（流式压缩器/解压器、一次性接口、错误码）。
+- `include/lz4frame/xxhash32.hpp`：标准 xxHash32（流式与一次性，seed 可配）。
+- `src/lz4_block.hpp` / `src/lz4_block.cpp`：LZ4 Block 编解码与 64 KiB 匹配窗口。
+- `src/lz4frame.cpp`：Frame 层状态机（Header、Data Block、EndMark、校验、Skippable）。
+- `tests/test_main.cpp`：覆盖全部需求点的自包含测试（约 32 万条断言）。
+
+## 实现的规范要点
+
+- 魔数 `0x184D2204`、FLG/BD、可选 8 字节 Content Size、可选 4 字节 DictID、
+  Header Checksum `(xxHash32 >> 8) & 0xFF`、带最高位未压缩标志的 Data Block、
+  EndMark `0x00000000`、可选 Content Checksum，以及 `0x184D2A50..0x184D2A5F`
+  Skippable Frames（帧间出现，自动跳过并可回调）。
+- Block 解码精确处理重叠拷贝：`matchLength < offset` 走单次 `memcpy`，
+  `offset <= matchLength`（含 `offset=1` RLE）按字节展开，越界 `offset` 立即报
+  `BlockOutOfRange`。压缩器保证末 5 字节为纯字面量、匹配只在剩余 >= 12 字节时启动。
+- Dependent 模式维护跨块 64 KiB 滑动历史与持久哈希表；外部字典在帧首预热，
+  仅保留字典尾部 64 KiB，并通过帧头 DictID 校验。
+- 压缩/解压均为真正的增量状态机，输入可按任意分片（逐字节或随机 17 字节）喂入；
+  Header/Block/Content Checksum、Content Size 不匹配均立即报错并锁存错误码。
+
+## 快速使用
+
+```cpp
+#include "lz4frame/lz4frame.hpp"
+
+lz4f::CompressOptions opts;
+opts.blockMode = lz4f::BlockMode::Dependent;
+std::vector<std::uint8_t> packed;
+lz4f::compressFrame(data, size, opts, packed);
+
+std::vector<std::uint8_t> plain;
+lz4f::decompressFrame(packed.data(), packed.size(), plain);
+```
+
+流式接口使用 `FrameCompressor::write/drain/finish` 与
+`FrameDecompressor::feed/drain`，任意分片大小均可；错误通过 `error()` 取
+`ErrorCode`，`errorString()` 提供可读描述。
+
+## 构建与测试
+
+```sh
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
