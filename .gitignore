@@ -1,0 +1,8 @@
+/build/
+/build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+test_orc_rle2
