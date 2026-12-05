@@ -1,0 +1,13 @@
+# Build directories
+/build/
+/cmake-build-*/
+
+# Test artifacts created when TMPDIR is unavailable
+/lto_archive_tests/
+
+# Editor artifacts
+/.vscode/
+/.idea/
+*.o
+*.a
+*.exe
