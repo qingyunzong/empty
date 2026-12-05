@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/mdpool_tests.dir/link.d CMakeFiles/mdpool_tests.dir/tests/mdpool_tests.cpp.o -o mdpool_tests  libmdpool.a

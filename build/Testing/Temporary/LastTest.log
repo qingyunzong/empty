@@ -1,0 +1,19 @@
+Start testing: Dec 06 01:13 CST
+----------------------------------------------------------
+1/1 Testing: mdpool_tests
+1/1 Test: mdpool_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48244/workspace-2/build/mdpool_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261206/uid-48244/workspace-2/build
+"mdpool_tests" start time: Dec 06 01:13 CST
+Output:
+----------------------------------------------------------
+104 checks, 0 failures
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"mdpool_tests" end time: Dec 06 01:13 CST
+"mdpool_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 06 01:13 CST

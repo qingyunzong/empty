@@ -1,0 +1,2 @@
+/usr/bin/ar qc libmdpool.a CMakeFiles/mdpool.dir/src/mdpool.cpp.o
+/usr/bin/ranlib libmdpool.a
