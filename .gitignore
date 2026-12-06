@@ -1,0 +1,10 @@
+/build/
+/build-debug/
+/build-check/
+/build-release/
+/build-san/
+*.o
+*.obj
+*.a
+*.lib
+*.dSYM/

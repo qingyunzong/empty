@@ -1,1 +1,111 @@
-DragonFly BSD 的 HAMMER2 文件系统将所有树节点与数据块统一用 128 字节 `blockref` 描述（携带 64 位物理偏移与基数编码的块大小 `radix`、事务 ID `mirror_tid` 与 256 位哈希校验），构成自底向上逐层校验的默克尔写时复制树；其物理空间分配采用分层 `Freemap`（每个叶子节点用 2-bit 状态位将 16 KiB 粒度块标记为 `00=UNALLOC`、`01=RESERVED`、`10=ALLOCATED`、`11=FREE_PENDING`，并按 4 MiB 区域记录 `avail` 与 `class` 提示）。请为存储虚拟化层实现一套可嵌入的 C++17 HAMMER2 `blockref` 树与 `Freemap` 空间分配组件（无外部依赖，编译选项 `-Wall -Wextra -Wconversion -Werror`）。实现要点：1）实现分层 `Freemap` 分配器：支持按 2 的幂次块大小（`1 KiB` 至 `64 KiB`）分配与延迟释放（先标 `FREE_PENDING`，待最新检查点超级块轮转落盘确认所有旧根不再引用后才批量清回 `UNALLOC`），防止崩溃回滚到旧超级块时数据被提前覆写；2）实现 `blockref` 写时复制路径更新与四槽位超级块轮转（Volume Header 0..3）：修改任意叶子块时沿父路径向上重新计算默克尔摘要、分配新物理块并递增 `mirror_tid`，最后将新根写入最旧的超级块槽位；3）实现基于 `mirror_tid` 剪枝的增量快照差异扫描（Incremental Diff）：给定两个快照根 `rootA` 与 `rootB`（共享公共祖先），跳过 `mirror_tid` 与哈希均未变化的整棵子树，精确输出变更键集合与新增/释放的物理块集合。测试须覆盖四槽位超级块损坏容错回退、延迟释放两阶段回收防覆写以及大规模树下 `mirror_tid` 增量扫描的节点访问次数验证。
+# HAMMER2 BlockRef / Freemap Reference Component
+
+A dependency-free C++17 implementation of a HAMMER2-style 128-byte `BlockRef`,
+Merkle copy-on-write B+ tree, hierarchical 2-bit `Freemap`, four-slot volume
+header ring, and `mirror_tid`-pruned incremental snapshot diff.
+
+This is an embeddable reference model for a storage virtualization layer. It uses
+an explicit little-endian descriptor and a self-contained SHA-256 implementation;
+it is not a binary-compatible DragonFly BSD HAMMER2 disk image.
+
+## Build and Test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+Both `hammer2_core` and `hammer2_tests` are built with:
+
+```text
+-Wall -Wextra -Wconversion -Werror -Wpedantic
+```
+
+The Release test binary passes all checks in about four seconds in the
+development container. The Debug/CTest run also passes and takes longer because
+the 5,000-insert split stress test is unoptimized.
+
+## Layout
+
+- `include/hammer2/blockref.hpp`: exact 128-byte descriptor, radix/granule
+  constants, explicit little-endian codec.
+- `include/hammer2/sha256.hpp` and `src/sha256.cpp`: FIPS SHA-256 and constant
+  time digest comparison.
+- `include/hammer2/device.hpp`: `IBlockDevice` and in-memory `MemoryBlockDevice`.
+- `include/hammer2/store.hpp`: block read/write wrapper with access counters.
+- `include/hammer2/freemap.hpp` and `src/freemap.cpp`: 4 MiB zones, packed 2-bit
+  granule states, aligned power-of-two allocation, reservations, `FREE_PENDING`
+  queue, and reference-confirmed batch reclaim.
+- `include/hammer2/tree.hpp` and `src/tree.cpp`: canonical node codec,
+  SHA-256 Merkle verification, persistent B+ tree COW updates, leaf/internal
+  splits, and path traversal.
+- `include/hammer2/superblock.hpp` and `src/superblock.cpp`: checksummed 4 KiB
+  volume headers in slots 0..3, oldest-sequence rotation, and best-valid
+  fallback after corruption.
+- `include/hammer2/diff.hpp` and `src/diff.cpp`: incremental diff with
+  `mirror_tid + SHA-256` subtree pruning, changed-key merge, and added/released
+  `BlockRef` sets plus node-access counting.
+- `include/hammer2/volume.hpp` and `src/volume.cpp`: transaction facade tying
+  update, delayed-free marking, checkpoint rotation, root reachability scan,
+  and reclaim together.
+- `tests/test_hammer2.cpp`: more than 10,000 assertion checks across the
+  required failure and scale scenarios.
+
+## Core Workflow
+
+```cpp
+hammer2::MemoryBlockDevice device(128ULL * 1024 * 1024);
+hammer2::Hammer2Volume volume(device);
+
+std::vector<hammer2::KeyValue> entries = {{1, 10}, {2, 20}, {3, 30}};
+hammer2::BlockRef root_a = volume.format(entries);
+
+volume.update(2, 200);                         // COW path + mirror_tid bump
+hammer2::SuperBlock sb = volume.checkpoint();  // oldest slot + deferred reclaim
+hammer2::BlockRef root_b = volume.tree().root();
+
+hammer2::IncrementalDiffScanner scanner(volume.store());
+hammer2::DiffResult diff = scanner.diff(root_a, root_b);
+// diff.changed_keys == {2}
+// diff.added_blocks / diff.released_blocks contain the COW path refs.
+```
+
+For a custom backend, implement `hammer2::IBlockDevice` and pass it to
+`BlockStore` or `Hammer2Volume`.
+
+## Reliability Semantics
+
+- Freemap granule size is 16 KiB. Radix `10..16` selects block sizes
+  `1 KiB..64 KiB`; sub-16 KiB allocations own one granule in this coarse
+  metadata model, while 32 KiB and 64 KiB requests use aligned runs of two and
+  four granules.
+- Deleted/replaced extents first transition `ALLOCATED -> FREE_PENDING`.
+  Allocation only consumes `UNALLOC` runs, so pending blocks cannot be
+  overwritten.
+- After a checksummed volume header is written, reclaim scans every valid
+  superblock root and traverses its Merkle tree. A pending extent returns to
+  `UNALLOC` only when no valid old/current root references its physical offset.
+- The four slots rotate by lowest sequence after all slots are initialized;
+  empty or invalid slots are filled/repaired first. `load_best()` validates
+  SHA-256 checksums and selects the highest sequence, allowing corruption of
+  up to three slots.
+- Diff prunes a child subtree only when both `mirror_tid` and the 256-bit hash
+  are unchanged. The 100,000-key test has 911 tree nodes, depth 3, 76 pruned
+  sibling subtrees, and only 6 verified node reads for one key update.
+
+## Test Coverage
+
+- SHA-256 known vectors and exact 128-byte `BlockRef` serialization.
+- All supported radix sizes, aligned contiguous runs, zone summaries/class
+  hints, and `RESERVED -> ALLOCATED`.
+- Clean four-slot rotation, oldest-slot overwrite, and two-phase delayed
+  reclaim after the old root is evicted.
+- Crash rollback to a fallback root after corrupting the newest slot while a
+  pending block remains hash-readable and is not reused.
+- Independent corruption of each of slots 0..3 plus simultaneous corruption of
+  three slots and total slot failure.
+- 100,000-key incremental diff: exact changed key, exact released path offsets,
+  new root inclusion, and node-access count verification.
+- Leaf split structural diff and a 5,000-insert split stress test including
+  internal-node split propagation and snapshot diff.
