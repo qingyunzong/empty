@@ -1,0 +1,10 @@
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+smq_tests
+smq_bench
+*.log
