@@ -1,1 +1,75 @@
-无中心元数据服务器的分布式文件系统 GlusterFS 采用弹性哈希表（Distributed Hash Table, `DHT`）将每个目录的 32 位哈希环 `[0x00000000, 0xFFFFFFFF]` 切分为互不重叠、首尾无缝覆盖全环的扩展属性区间（`trusted.glusterfs.dht` Layout），分配给后端各个 Brick 节点：新文件根据文件名的 Davies-Meyer 32 位哈希落入对应哈希子卷；当发生重命名（`rename` 导致新文件名哈希落到不同 Brick）或集群扩容新增 Brick 触发目录布局重新切分（`fix-layout`）时，文件真实数据仍暂留在原 Brick（Cached Subvolume），而新哈希所属 Brick（Hashed Subvolume）上创建一个 0 字节、带粘滞位权限与 `trusted.glusterfs.dht.linkto` 扩展属性的占位指针文件（Linkto File），供查找层二次跳转，直至后台 Rebalance 完成无损数据迁移并清理 Linkto 指针。请为分布式文件存储路由层实现一套可嵌入的 C++17 `DHT` 布局分配、Linkto 查找与在线迁移库（无第三方依赖，`-Wall -Wextra -Wconversion -Werror`）。核心机制：1）实现 32 位全环目录布局生成器与异常检测器（精确检出区间空洞、重叠与版本代际不一致并触发自愈修复）；2）实现支持 `Linkto` 指针二次转发的文件创建、查找、重命名与删除协议（处理并发删除与重命名竞态导致的过期/悬空 `Linkto` 清理，确保同一逻辑路径绝不出现双份幽灵数据文件）；3）实现扩容后的无停机在线数据迁移器（Rebalance）：按新布局识别所有 `hashed_subvol != cached_subvol` 的文件，原子拷贝数据与属性至目标 Brick、在并发追加写发生时通过版本号/偏移校验中止或重同步，随后切换主副本并安全删除旧数据与 `Linkto`。测试须覆盖扩缩容后全环无空洞验证、跨 Brick 连续多次 `rename` 链路查找、以及并发写入期间执行 Rebalance 零数据丢失。
+# DHT Layout / Linkto / Rebalance Library
+
+An embeddable, dependency-free C++17 implementation of the GlusterFS
+Distributed Hash Table (`DHT`) routing layer: full-ring directory layout
+generation and anomaly self-heal, linkto-based file namespace protocols, and
+an online rebalancer with version/offset-guarded migration.
+
+## Components
+
+- `include/dht/hash.hpp`, `src/hash.cpp` — 32-bit Davies-Meyer name hash.
+  The compression primitive is a keyed 16-round 32-bit Feistel block cipher
+  with the Davies-Meyer feed-forward `H = E_M(H) XOR H`, length-finalized so
+  it stays on the DHT 32-bit ring without any external crypto dependency.
+- `include/dht/layout.hpp`, `src/layout.cpp` — the `trusted.glusterfs.dht`
+  layout model. Intervals are half-open `[start, stop)` with `stop == 0` as
+  the ring sentinel for `0xFFFFFFFF`. `make_layout` produces a balanced
+  full-ring split; `validate_layout` precisely reports holes, overlaps,
+  boundary breaks, unknown subvolumes and generation/brick-count mismatch;
+  `heal_layout` rebuilds a healthy ring and `route_hash` resolves a name.
+- `include/dht/brick.hpp`, `src/brick.cpp` — thread-safe in-memory brick
+  nodes holding data objects, zero-byte sticky linkto placeholders
+  (`trusted.glusterfs.dht.linkto`, mode `01644`) and hidden staging copies.
+- `include/dht/dht.hpp`, `src/dht.cpp` — the routing volume and protocols:
+  create, lookup (linkto forwarding plus cached-subvolume broadcast
+  fallback), rename, unlink, append/read, online `migrate_file` and
+  `rebalance`.
+
+## Concurrency and correctness model
+
+- Every namespace operation takes a per-path mutex (distinct paths run in
+  parallel; rename takes two path locks ordered by address) and then a short
+  metadata mutex. Each brick has its own monitor lock.
+- Lookup walks the hashed brick and its linkto chain. A pointer whose
+  generation drifts or whose target is missing is reclaimed immediately; a
+  miss falls back to a cached-subvolume broadcast and lazily materializes the
+  missing linkto, so a fresh `fix-layout` never strands existing data.
+- Rename keeps exactly one authoritative data copy. Cross-brick renames leave
+  the payload on the cached brick under the new name and place a linkto on
+  the new hashed brick. Ghost guards refuse a second data copy anywhere.
+- Rebalance stages payload and attributes to a hidden key on the hashed
+  brick, releases locks during the copy, then re-acquires them and commits
+  only when the source version and byte offset are unchanged. A concurrent
+  append, delete, rename or layout change returns `kBusy`/`kNotFound`,
+  discards the staging copy and is retried on a later pass; crash leftovers
+  are purged via `recover_staging`. The final switch promotes staging to the
+  primary copy and deletes the old cached data and linkto atomically under
+  the path lock.
+
+## Build and test
+
+```sh
+cmake -S . -B build
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The library and tests compile with
+`-Wall -Wextra -Wconversion -Wsign-conversion -pedantic -Werror` and use
+C++17 only (standard library threads, no third-party dependencies).
+
+## Test coverage
+
+- `test_hash` — determinism, distinctness, full 32-bit spread, hex rendering.
+- `test_layout` — hole/overlap/boundary/unknown-subvol/generation detection,
+  self-heal, and hole-free rings for scale-out and scale-back sizes 1..12.
+- `test_dht` — create/lookup, add-brick linkto forwarding, a 12-step
+  cross-brick rename chain with payload survival, dangling and
+  generation-drift linkto garbage collection, no-ghost invariant, online
+  layout self-heal and guarded remove-brick.
+- `test_rebalance` — full migration to hashed bricks, append-driven
+  abort/resync, crash-staging recovery and convergence across expansions.
+- `test_concurrency` — four writers appending while rebalance runs (exact
+  byte-count and no-torn-write zero-loss checks) plus concurrent rename vs.
+  rebalance with a single-owner invariant. Also verified clean under
+  ThreadSanitizer.
