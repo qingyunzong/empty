@@ -1,0 +1,5 @@
+/build/
+/build_rel/
+/build_asan/
+*.o
+*.a
