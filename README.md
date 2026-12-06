@@ -1,1 +1,122 @@
-WebAssembly 虚拟机在执行或 JIT 编译模块之前，必须对函数体字节码执行严格的单遍线性时间栈类型校验（WebAssembly Core Specification Validation Algorithm）：维护值类型栈（Value Stack）与控制结构栈（Control Frame Stack：`block`、`loop`、`if/else`），其最容易出错的边界在于多值块签名（Multi-Value Block Types）、分支表（`br_table` 要求所有目标标签共享兼容参数类型）以及不可达代码后的**栈多态性（Stack Polymorphism）**——在 `unreachable`、`br`、`br_table`、`return` 之后，当前控制帧进入 `unreachable = true` 状态，后续指令弹出未知类型（`Unknown`）可匹配任意期望类型，但仍必须继续严格校验显式类型错误（例如 `unreachable; i32.const 0; i64.add` 仍须拒绝，因为栈顶明确的 `i32` 违反 `i64.add` 的第二个参数类型）。请为 WebAssembly 运行时实现一套可嵌入的 C++17 核心字节码解码与单遍栈类型校验库（仅依赖标准库，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）实现 LEB128 有符号/无符号整数解码及 WebAssembly 函数体指令集解码（涵盖控制流 `block`/`loop`/`if`/`else`/`end`/`br`/`br_if`/`br_table`/`return`/`call`/`call_indirect`/`unreachable`、参数指令 `drop`/`select`含类型化 `select t*`、局部/全局变量存取、线性内存加载存储对齐与越界校验及数值运算）；2）严格实现规范中的 `val_stack` + `ctrl_stack` 多态校验状态机（含 `pop_opd(expect)`、`push_opd`、`unreachable()` 与帧高度 `height` 隔离，防止内层块越界弹出外层栈元素）；3）准确校验 `loop` 标签类型取参数类型（而非结果类型）、无 `else` 的 `if` 要求入参出参签名一致、`br_table` 全部目标标签类型一致性以及函数体末尾结果栈精确匹配。测试须构造官方测试集级别的合法与非法多态边界用例（如多态 `select`、嵌套多值 `block`/`loop`、死代码内的显式类型冲突与栈下溢拦截）。
+# wasmval
+
+A dependency-free C++17 WebAssembly function-body decoder and single-pass stack
+type validator. The library uses only the C++ standard library and builds with
+`-Wall -Wextra -Wconversion -Werror`.
+
+## Features
+
+- Signed/unsigned LEB128 decoding for `u32`, `u64`, `s32`, and `s64`.
+- One-pass opcode decoding for the core control, parameter, variable, memory,
+  constant, comparison, arithmetic, conversion, reinterpretation, and
+  sign-extension instruction sets.
+- Multi-value block types encoded as either a value type or a type-section index.
+- `block`, `loop`, `if/else/end`, `br`, `br_if`, `br_table`, `return`,
+  `call`, and `call_indirect`.
+- `drop`, untyped `select`, and typed `select t*`.
+- Local/global access, mutable-global checks, memory load/store alignment and
+  memory-index checks, and `memory.size`/`memory.grow`.
+- `table.get`/`table.set` for modules that use a funcref or externref table.
+- The specification-style `value stack + control stack` state machine with
+  frame heights and stack polymorphism.
+
+The validator intentionally rejects unsupported proposal opcodes instead of
+silently treating them as valid.
+
+## Build and test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/wasmval_tests
+```
+
+The CTest target runs the comprehensive C++ test executable. A small module
+checker is also built:
+
+```sh
+./build/wasmval_tool path/to/module.wasm
+```
+
+`wasmval_tool` parses the type, import, function, table, memory, global, and
+code sections needed to construct `ModuleContext`, then validates every defined
+function body.
+
+## Embedding API
+
+```cpp
+#include "wasmval/validator.hpp"
+
+wasmval::FuncType signature{
+    {wasmval::Type::I32},
+    {wasmval::Type::I32},
+};
+
+wasmval::ModuleContext module;
+module.memories.push_back(wasmval::MemoryType{1, false, 0});
+
+// body contains the local-declaration vector followed by instructions and end.
+wasmval::ValidationReport report =
+    wasmval::validateFunctionBody(body_view, signature, module);
+
+if (!report) {
+    // report.offset is the opcode offset inside the instruction stream.
+    std::cerr << report.offset << ": " << report.message << '\n';
+}
+```
+
+For an already-decoded instruction sequence, use:
+
+```cpp
+std::vector<wasmval::Type> declared_locals = {wasmval::Type::I32};
+auto report = wasmval::validateInstructions(
+    code_view, signature, declared_locals, module);
+```
+
+`declared_locals` contains locals after the function parameters; parameter
+types are taken from `FuncType::params` and occupy local indices `0..params.size()-1`.
+
+## Validation model
+
+- Each control frame records its kind, start/parameter types, end/result types,
+  branch-label types, operand-stack height, and unreachable flag.
+- A `block` or `if` label uses the block result types. A `loop` label uses the
+  block parameter types because `br` to a loop restarts the loop iteration.
+- An `if` without `else` requires its parameter and result type sequences to be
+  identical; the false path preserves the incoming parameter stack.
+- Every target of `br_table`, including the default target, must have identical
+  label type sequences.
+- `unreachable`, `br`, `br_table`, and `return` mark the current frame
+  unreachable and purge its owned operand values back to the frame height.
+- In an unreachable frame, a missing operand is treated as `Unknown` and may
+  match an expected type. A concrete stack entry is still checked exactly, so
+  `unreachable; i32.const 0; i64.add` is rejected.
+- Frame heights prevent instructions or branch/end checking from popping values
+  owned by an outer frame. Multi-value block parameters are consumed at the
+  block boundary and become the initial owned stack segment of the new frame.
+
+## Memory safety note
+
+Validation checks memarg decoding, memory-index presence, and alignment hints
+against the instruction's natural alignment. Dynamic linear-memory bounds are a
+runtime/trap concern because memory can grow; `memoryAccessInBounds` is provided
+for embedders that implement an execution-time bounds check.
+
+## Tests
+
+`tests/test_validator.cpp` contains LEB boundary tests, decoder immediate
+tests, and positive/negative stack cases including:
+
+- Multi-value nested `block` and parameter/result-distinct `loop`.
+- Consistent and inconsistent `br_table` label signatures.
+- Bare and explicit polymorphic `select`/typed `select`.
+- Dead-code explicit type conflicts.
+- Reachable and nested-frame stack underflow.
+- Frame-height isolation across outer and inner blocks.
+- Locals, globals, calls, `call_indirect`, memory operations, and numeric
+  type mismatches.
+
+During development, the library and `wasmval_tool` were also differentially
+checked against WABT `wat2wasm`/`wasm-validate` on curated and generated WAT
+modules, including invalid polymorphic boundary cases.
