@@ -1,0 +1,7 @@
+/build/
+/build-san/
+/build-tsan/
+/compile_commands.json
+*.o
+*.a
+*.gch
