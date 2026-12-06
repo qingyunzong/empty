@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -Wl,--dependency-file=CMakeFiles/p9p_tests.dir/link.d CMakeFiles/p9p_tests.dir/tests/p9p_tests.cpp.o -o p9p_tests  libp9p.a

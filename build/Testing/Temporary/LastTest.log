@@ -1,0 +1,30 @@
+Start testing: Dec 07 05:27 CST
+----------------------------------------------------------
+1/1 Testing: p9p_tests
+1/1 Test: p9p_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48723--ps-2d239e94f0/workspace/build/p9p_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48723--ps-2d239e94f0/workspace/build
+"p9p_tests" start time: Dec 07 05:27 CST
+Output:
+----------------------------------------------------------
+[ OK ] partial walk failure
+[ OK ] in-place walk rollback
+[ OK ] walk on open fid
+[ OK ] msize and truncation
+[ OK ] tag reuse
+[ OK ] version resets fids
+[ OK ] readdir pagination
+[ OK ] flush barrier
+[ OK ] unlink keeps open fid
+[ OK ] root escape and permissions
+[ OK ] codec roundtrip
+All 11 cases passed (506 assertions).
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"p9p_tests" end time: Dec 07 05:27 CST
+"p9p_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 07 05:27 CST
