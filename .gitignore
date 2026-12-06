@@ -1,0 +1,7 @@
+build/
+build-*/
+build_make/
+*.o
+*.a
+compile_commands.json
+.cache/
