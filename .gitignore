@@ -1,0 +1,8 @@
+build/
+build-*/
+*.o
+*.a
+*.so
+*.dylib
+vmig_tests
+compile_commands.json

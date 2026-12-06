@@ -1,1 +1,135 @@
-虚拟化计算平台（参考 QEMU/KVM 虚拟机在线热迁移架构）在不中断客户机业务的前提下将数十 GiB 内存迁移至目标宿主机：首阶段采用 **Pre-Copy** 迭代拷贝——首轮发送全部非零内存页，随后通过硬件/内核脏页日志位图（`dirty_bitmap`）原子抓取每轮迁移期间被 vCPU 改写的脏页集合持续重传，并结合动态带宽估算与停机时间预算（`max_downtime_ms`）判定何时进入最终停机（Stop-and-Copy）；若客户机写入速率高于网络带宽导致脏页无法收敛，引擎触发自适应降速（Auto-Converge vCPU Throttle）或切换至 **Post-Copy** 模式：立即在目标机恢复 vCPU 运行，后续源机按序推送剩余未迁移页，一旦目标机访问尚未到达的缺页（Userfaultfd Page Fault），立即抢占高优先级队列向源机发起同步按需拉取（On-Demand Page Pull）并去重防止同一页被后台推送与按需拉取重复覆写。请为虚拟化控制面实现一套可嵌入的 C++17 虚拟机热迁移 Pre-Copy/Post-Copy 状态机与脏页收敛库（纯标准库，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）实现原子快照清零的 `dirty_bitmap` 双缓冲交换器、全零页压缩标记（Zero-Page Detection）与基于指数移动平均的脏页产生速率/预计停机时间计算器；2）实现完整 Pre-Copy 迭代收敛循环（含可配置 `auto_converge` 阶梯式降速节流与停机阈值切换）及 Post-Copy 双优先级传输调度（按需缺页请求严格插队优先于后台顺序扫描，且精确维护目标端 `received_bitmap` 丢弃已通过按需通道到达的迟到后台包）；3）内置多线程并发客户机内存写模拟器与迁移完成后的全内存 SHA-256 逐页比对校验。测试须覆盖高脏页率触发 Auto-Converge 收敛、中途切入 Post-Copy 高并发缺页抢占零撕裂、以及迁移完成后源目标全页 100% 比特一致。
+# vmig — C++17 Pre-Copy/Post-Copy Live Migration Library
+
+An embeddable, pure-C++17 implementation of the control-plane state machine for
+QEMU/KVM-style VM live migration. It uses only the C++ standard library and
+pthreads; the in-process memory/transport model is deterministic enough for
+unit and concurrency tests while preserving the important migration semantics.
+
+## Features
+
+- Atomic `dirty_bitmap` double-buffer exchanger with snapshot-and-clear.
+- Zero-page detection and compressed zero-page transfer markers.
+- EMA dirty-rate and observed link-throughput estimators plus downtime budget.
+- Complete Pre-Copy loop: initial full scan, iterative dirty rounds, dynamic
+  stop decision, stepped Auto-Converge throttle, and Stop-and-Copy.
+- Post-Copy scheduler with strict high-priority fault queue, sequential
+  background scan, fault coalescing, and authoritative `received_bitmap`.
+- Late/background duplicate packet discard and per-page delivery locking.
+- Multithreaded guest-write simulator and concurrent Userfaultfd-style fault
+  generator.
+- Pure-standard SHA-256 and page-by-page source/target verification plus a
+  streaming full-memory digest.
+- Strict build flags: `-Wall -Wextra -Wconversion -Wpedantic -Werror`.
+
+## Layout
+
+- `include/vmig/types.hpp` — configuration, phases, statistics.
+- `include/vmig/bitmap.hpp` — atomic bitmap and double-buffered dirty log.
+- `include/vmig/page_memory.hpp` — coherent guest RAM, frames, target bitmap.
+- `include/vmig/rate.hpp` — EMA rates, downtime estimate, bandwidth shaper.
+- `include/vmig/throttle.hpp` — interruptible throttle gate and ladder controller.
+- `include/vmig/scheduler.hpp` — Post-Copy two-priority scheduler.
+- `include/vmig/engine.hpp` — Pre-Copy/Post-Copy migration state machine.
+- `include/vmig/workload.hpp` — concurrent writer and fault generators.
+- `include/vmig/verify.hpp` / `include/vmig/sha256.hpp` — verification and SHA-256.
+- `src/` — library implementation.
+- `tests/migration_tests.cpp` — CTest integration and stress tests.
+
+## Build and test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cd build && ctest --output-on-failure
+./build/vmig_tests
+```
+
+The test binary exits non-zero if any check fails. The CTest timeout is 60
+seconds. The suite has been repeatedly run (50 iterations) and under
+ThreadSanitizer.
+
+Optional sanitizer build:
+
+```sh
+cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS='-fsanitize=thread -g -O1' \
+  -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=thread'
+cmake --build build-tsan -j
+cd build-tsan && TSAN_OPTIONS='halt_on_error=1' ./vmig_tests
+```
+
+## API sketch
+
+```cpp
+#include <vmig/vmig.hpp>
+
+using namespace vmig;
+
+MigrationConfig config;
+config.page_count = 1024;
+config.page_size = kDefaultPageSize;
+config.max_downtime = std::chrono::milliseconds(20);
+config.auto_converge = true;
+
+MigrationEngine engine(config);
+engine.sourceMemory().fillPattern(0x123456789abcdef0ULL);
+
+GuestWriterConfig writer_config;
+writer_config.thread_count = 4;
+
+ConcurrentGuestWriter writer(
+    engine.sourceMemory(),
+    engine.dirtyBitmap(),
+    &engine.throttleGate(),
+    writer_config);
+writer.start();
+
+MigrationResult result = engine.runPreCopy(&writer);
+if (!result.ok || !result.verification.ok) {
+    // Inspect result.error and result.verification.mismatch_pages.
+}
+```
+
+A mid-run switch can be requested from another thread with
+`engine.requestSwitchToPostCopy()`, or deterministically after N initial pages
+with `MigrationConfig::switch_after_initial_pages`. The Pre-Copy call then
+quiesces the optional writer, flushes the current dirty log, and returns
+`Phase::PostCopy`.
+
+For Post-Copy faults:
+
+```cpp
+PostCopyScheduler& scheduler = engine.startPostCopy();
+
+// Guest/page-fault threads call this synchronously.
+bool present = scheduler.requestFault(page_id, std::chrono::seconds(5));
+
+MigrationResult post_result = engine.completePostCopy();
+```
+
+The scheduler always drains queued high-priority faults before advancing the
+background cursor. A fault for a page already in flight is coalesced. When a
+background frame reaches `TargetMemory` after an on-demand fetch, the
+authoritative received bitmap causes the stale frame to be discarded.
+
+## Test coverage
+
+- `sha256-known-vectors` — SHA-256 known-answer checks.
+- `dirty-double-buffer-and-ema` — snapshot/clear exchange, bitmap behavior, EMA
+  and downtime arithmetic.
+- `zero-page-detection` and `zero-page-compression-migration`.
+- `scheduler-priority-and-late-dedup` — exact `[fault-page, background order]`
+  delivery order and stale background discard.
+- `postcopy-high-concurrency-faults` — 16 gated fault threads, delayed scheduler,
+  duplicate coalescing, late injected packet, and full SHA verification.
+- `mid-precopy-switch-to-postcopy` — real Pre-Copy partial scan, transition,
+  concurrent faults, and final bit-exact verification.
+- `auto-converge-high-dirty-rate` — high dirty rate advances throttle ladder and
+  converges to Completed with zero SHA mismatches.
+- `full-memory-sha256-migration` — eight concurrent writers and all 512 pages
+  compared by per-page SHA-256 and full-memory digest.
+
+The library models page transfers in-process; the same scheduling and state
+machine can be adapted to a real socket/Userfaultfd transport by replacing the
+frame transport boundary while retaining `DirtyBitmapDoubleBuffer`,
+`PostCopyScheduler`, and `TargetMemory`.
