@@ -1,1 +1,104 @@
-块级高可用复制系统 DRBD 在主节点每次写 I/O 前，不能为每个 4 KiB 写都同步刷盘更新全盘重同步位图（Bitmap），因此引入定长环形“活动日志（Activity Log, AL）”追踪当前活跃的少量热区（Active Extents，每区覆盖 4 MiB）：只有当前写命中的 4 MiB 区域已在 AL 活跃集合中，数据写才可直接放行；若未命中，必须先将一条包含换入区号与换出冷区号的 AL 事务落盘。一旦主节点崩溃，恢复时只需把崩溃瞬间 AL 中记录的这几十个 4 MiB 热区全部标记到重同步位图中，即可保证备节点不漏掉任何飞行中写入。请为块设备同步引擎实现一套可嵌入的 C++17 活动日志（AL）LRU 管理器与主备位图增量同步库（仅依赖标准库，`-Wall -Wextra -Wconversion -Werror`）。核心机制：1）实现带引用计数的 Active-Extent LRU 缓存（容量 `al_extents` 可配置）：处理并发飞行中写入（In-flight I/O）对热区的引用计数增减，确保 `refcnt > 0` 的正在写入区绝不可被驱逐，若全部槽位均处于活跃写入中须返回 `STARVED/WAIT` 背压信号；2）实现环形 AL 事务日志的序列化、带魔数与 CRC32C 校验的持久化写入及崩溃恢复：换入/换出时将新旧槽位映射写入下一事务槽，崩溃重启后扫描有效最大事务序号重建崩溃前活跃区集合，并将这些区域对应的 4 KiB 块全量标脏到 `Out-of-Sync Bitmap`；3）实现主备断线重连后的 `UUID` 代际判定与位图合并协议（区分 `Current UUID`、`Bitmap UUID` 与 `History UUIDs`）：准确识别正常增量同步、反向同步、无差异跳过与双主脑裂（Split-Brain）并阻断危险覆盖。测试须涵盖热区满载背压、崩溃后 AL 回放标脏精准覆盖所有飞行写、以及各类主备 UUID 演进与脑裂检测场景。
+# DRBD-style Activity Log & Resync Library (`drbdal`)
+
+An embeddable, standard-library-only C++17 library implementing the data
+structures a block replication engine needs to avoid synchronous full-disk
+bitmap updates on every write:
+
+1. A reference-counted active-extent LRU cache (the DRBD Activity Log).
+2. A crash-recoverable ring of AL transactions with magic + CRC32C framing.
+3. The reconnect UUID-generation handshake that decides incremental sync,
+   reverse sync, skip, full resync or split-brain rejection.
+
+Everything builds with `-Wall -Wextra -Wconversion -Wpedantic -Werror`.
+
+## Geometry
+
+- Block size: 4 KiB (`drbdal::kBlockSize`).
+- Extent size: 4 MiB = 1024 blocks (`drbdal::kExtentBlocks`).
+- AL ring slot: one fixed 48-byte transaction record; the ring size and the
+  cache capacity (`al_extents`) are independently configurable.
+
+## Components
+
+| Header | Purpose |
+| --- | --- |
+| `include/drbdal/crc32c.hpp` | Software CRC-32C (Castagnoli), no intrinsics. |
+| `include/drbdal/bitmap.hpp` | Per-4-KiB-block out-of-sync bitmap (`markExtent`, `merge`). |
+| `include/drbdal/storage.hpp` | `IAlStorage` with memory and file backends. |
+| `include/drbdal/transaction_log.hpp` | Ring AL log: serialize, append, recover by sequence scan. |
+| `include/drbdal/al_cache.hpp` | Thread-safe refcounted LRU plus STARVED backpressure. |
+| `include/drbdal/uuid.hpp` | Current/Bitmap/History UUID sets and generation rollover. |
+| `include/drbdal/sync_protocol.hpp` | Reconnect decision and blocked-flag handling. |
+
+## Write path semantics
+
+- `AlLruCache::tryAcquire(extent)` returns immediately with
+  `AlStatus::Starved` when every slot is pinned by in-flight I/O;
+  `acquire(extent)` blocks on a condition variable instead.
+- A cache hit only bumps the refcount/LRU position and writes nothing.
+- A miss evicts the oldest unpinned slot. The swap transaction (incoming
+  extent, outgoing extent or `kInvalidExtent`) is appended and flushed
+  before any in-memory cache state changes, so a crash can never expose an
+  extent that was not durable in the AL.
+- `release(extent)` drops one reference; entries with `refcnt > 0` are
+  never evictable.
+
+## Crash recovery
+
+`AlTransactionLog::recover()` scans every ring slot, rejects records with a
+bad magic/version/CRC32C, validates the ring position and sequence window,
+sorts by sequence and replays slot swaps in order. The deduplicated active
+extent set is marked into the out-of-sync bitmap via
+`AlLruCache::recoverAndMark(bitmap)`: each recovered 4 MiB extent marks
+exactly its 1024 4 KiB blocks dirty, conservatively covering every write
+that could have been in flight at crash time.
+
+## Reconnect UUID protocol
+
+`evaluateReconnect(local, peer)` distinguishes:
+
+- `None` — equal current UUID and both bitmaps clean.
+- `IncrementalSync` — one side is exactly one generation ahead (its current
+  UUID is the peer's bitmap UUID), direction forward or reverse.
+- `FullSync` — shared history but no usable bitmap relationship.
+- `SplitBrain` (blocked) — dual-primary divergence, both sides dirty on the
+  same current UUID, or no common generation at all.
+
+## Build & test
+
+```sh
+cmake -S . -B build
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The test binary accepts a substring filter, e.g.
+`./build/tests/drbdal_tests split_brain`.
+
+## Minimal embedding example
+
+```cpp
+#include "drbdal/al_cache.hpp"
+#include "drbdal/bitmap.hpp"
+#include "drbdal/storage.hpp"
+
+using namespace drbdal;
+
+auto file = FileAlStorage::create("/var/lib/engine/al.log", /*ring=*/64);
+auto storage = std::make_shared<FileAlStorage>(std::move(file));
+auto log = std::make_shared<AlTransactionLog>(storage, /*ring=*/64);
+log->initialize();
+AlLruCache al(/*al_extents=*/32, log);
+
+AcquireResult got = al.tryAcquire(extentOfByte(offset));
+if (got.status == AlStatus::Starved) {
+    return EAGAIN;  // all active extents are busy; retry or queue
+}
+issueWriteToDevice(offset, length);
+al.release(extentOfByte(offset));
+
+// After a restart:
+OutOfSyncBitmap oos(totalDeviceBlocks);
+log->open();
+al.recoverAndMark(oos);  // all crash-time hot extents marked for resync
+```
