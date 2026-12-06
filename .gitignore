@@ -1,0 +1,8 @@
+build/
+build1/
+build-clean/
+build-asan/
+build-tsan/
+*.o
+*.a
+*.log
