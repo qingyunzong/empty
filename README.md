@@ -1,1 +1,127 @@
-支持移动与弱网离线工作的分布式文件系统 Coda 在客户端断网（Disconnected Mode）期间，将全部本地目录与文件变更追加记录到持久化客户端修改日志（Client Modification Log, `CML`）中；为了减少重连后的重集成（Reintegration）带宽并消除冗余中间状态，客户端必须执行实时日志取消优化（CML Cancellation Optimization）：例如同一文件先后执行 `CREATE + STORE + UNLINK` 时直接抵消整组记录、`STORE + STORE` 覆写取消前一次旧数据存储、`MKDIR + RMDIR` 相互抵消，但遇到存在跨文件依赖（如 `RENAME` 或 `LINK` 引用了该对象）时必须阻断越界取消以保持因果序；网络恢复重连后，重集成引擎按版本向量（Version Vector）校验服务端对象是否发生并发修改冲突，无冲突则按序重放并提交，冲突则自动将分叉目录/文件隔离标记为只读冲突对象（Conflict Inode）交由上层人工解决。请为离线优先分布式文件客户端实现一套可嵌入的 C++17 `CML` 取消优化与版本向量重集成库（纯标准库，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）实现完整 POSIX 元数据与数据变更操作集（`CREATE`、`STORE`、`UNLINK`、`MKDIR`、`RMDIR`、`RENAME`、`CHMOD`、`TRUNCATE`）的 `CML` 持久化追加与断电恢复；2）严格实现基于对象 `Fid` 依赖图的实时取消优化规则（覆盖 `STORE` 覆盖旧 `STORE`、`UNLINK` 消除同对象历史 `STORE`/`CHMOD`/`CREATE`、`RMDIR` 消除空目录历史创建、以及跨 `RENAME` 目标依赖屏障不误消）；3）实现基于 Lamport/Version Vector 的重集成状态机：逐条校验 `precondition_vv` 与服务端当前 `vv`，支持无冲突批量原子重放、部分重放中断断点续传以及写写冲突/删除修改冲突精确隔离标记。测试须覆盖复杂创建-改名-覆盖-删除序列优化前后重放结果 100% 等价、双向并发修改触发精准冲突隔离、以及优化后日志条数大幅压缩断言。
+# Coda CML Cancellation and Version-Vector Reintegration
+
+An embeddable C++17, header-only implementation of the offline-first Coda Client
+Modification Log (`CML`), real-time cancellation optimization, and version-vector
+reintegration state machine. The library uses only the C++17 standard library and is
+built with `-Wall -Wextra -Wconversion -Werror`.
+
+## Components
+
+- `include/coda/cml_record.hpp`: operation set (`CREATE`, `STORE`, `UNLINK`,
+  `MKDIR`, `RMDIR`, `RENAME`, `CHMOD`, `TRUNCATE`), Fid, version vector, and conflict
+  metadata.
+- `include/coda/version_vector.hpp`: Lamport clock plus vector-clock comparison,
+  domination, concurrency, and merge operations.
+- `include/coda/cml_codec.hpp`: deterministic little-endian record serialization and
+  CRC32-framed log records.
+- `include/coda/cml_journal.hpp`: append-only persistent CML with magic, frame length,
+  CRC, flush, reopen, and torn-tail recovery.
+- `include/coda/cancellation.hpp`: Fid dependency graph, last-write cancellation,
+  closed create/delete lifecycle cancellation, directory emptiness analysis, RENAME
+  barriers, batch optimizer, and incremental `LiveCmlOptimizer`.
+- `include/coda/replica_filesystem.hpp`: reference POSIX-like replica namespace,
+  ordered replay, remote concurrent mutation helpers, snapshots/rollback, and read-only
+  Conflict Inode isolation.
+- `include/coda/reintegration.hpp`: per-record `precondition_vv` validation, atomic
+  batch replay, resumable `ReintegrationMachine`, durable checkpoints, and precise
+  write-write/delete-modify conflict classification.
+- `tests/cml_tests.cpp`: dependency-free assertion suite covering persistence, recovery,
+  cancellation, equivalence, compression, checkpoint resume, atomic rollback, and both
+  delete/modify directions.
+
+Include the umbrella header:
+
+```cpp
+#include <coda/coda_cml.hpp>
+
+using namespace coda;
+
+CmlJournal journal("client.cml");
+
+CmlRecord store;
+store.op = OpType::Store;
+store.object_fid = 42;
+store.name = "document.txt";
+store.client_id = "client-a";
+store.precondition_vv = VersionVector{{"server", 3}};
+store.data = { 'h', 'e', 'l', 'l', 'o' };
+journal.append(store);
+
+const std::vector<CmlRecord> raw = CmlJournal::recover("client.cml");
+const OptimizationResult optimized = optimizeCml(raw);
+
+ReplicaFileSystem server;
+server.seedFile(42, kRootFid, "document.txt", {}, 0644,
+                VersionVector{{"server", 3}});
+
+ReintegrationReport report = reintegrateAtomically(server, optimized.records);
+if (report.state == ReintegrationState::Conflict) {
+    for (const ConflictInfo& conflict : report.conflicts) {
+        // conflict.fid and conflict.path identify the exact read-only Conflict Inode.
+    }
+}
+```
+
+For interrupted replay, use `ReintegrationMachine::runSteps`, save a
+`ReintegrationCheckpoint`, and later call `resume(loadedCheckpoint)`. Checkpoints are
+CRC-protected and can be serialized to a sidecar file.
+
+## Cancellation Semantics
+
+The optimizer preserves causal structure while removing redundant intermediate states:
+
+- A later `STORE` for one Fid cancels earlier `STORE` and `TRUNCATE` records because the
+  later record contains the complete object state.
+- A later `CHMOD` cancels an earlier `CHMOD` for the same Fid.
+- A terminal `UNLINK` cancels earlier `STORE`, `CHMOD`, and `TRUNCATE` records for the
+  same object.
+- `CREATE + STORE + UNLINK` for a self-contained client-created Fid cancels the complete
+  closed lifecycle.
+- `MKDIR + RMDIR` for an empty self-contained directory cancels both records.
+- A `RENAME` is a cross-file causal barrier. A renamed object's creation, rename chain,
+  and terminal deletion are retained when cancellation would cross a RENAME or overwrite
+  a target Fid. Redundant payload and metadata records around that chain are still
+  removed.
+- The Fid dependency graph also prevents cancellation when a retained record depends on
+  a candidate creation, parent directory, rename source, or rename target.
+
+The complex test sequence contains 24 records and optimizes to 10 records. Replaying
+the original and optimized logs against identical seeded replicas produces identical
+namespace, parent/name bindings, types, modes, data, and conflict flags.
+
+## Version-Vector Reintegration
+
+Each record carries `precondition_vv`; records generated by a client causal chain may
+also carry `mutation_vv`. Validation compares non-client vector components with the
+server object's current vector while ignoring the replay client's own already-applied
+or canceled local clock lineage.
+
+- Equal remote causal base: ordered replay proceeds.
+- Server advance or a new replica component: conflict.
+- Client write versus server write: `WriteWrite`.
+- Client delete versus server modify: `DeleteModify`; the server object is marked
+  read-only in place.
+- Client modify versus server delete: `ModifyDelete`; a read-only Conflict Inode carrying
+  the client payload is materialized under the original parent with a
+  `.conflict-<client>-<index>` suffix.
+- `reintegrateAtomically` snapshots the replica and restores it if a later record
+  conflicts or replay fails, then isolates the precise conflict object.
+- `ReintegrationMachine` applies records incrementally and stores a checkpoint index for
+  breakpoint resume.
+
+## Build and Test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+The test executable can also be run directly:
+
+```sh
+./build/coda_cml_tests
+```
+
+The CMake targets are the interface library `coda_cml` and test executable
+`coda_cml_tests`.
