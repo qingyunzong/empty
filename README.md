@@ -1,1 +1,60 @@
-企业级块存储固件偶尔会出现“错位写（Misdirected Write）”或“丢失写（Lost Write）”故障——数据块完好无损却被写到了错误的物理扇区号上，单纯校验块内容本身的 CRC 根本无法发现这种错位。Linux ext4 `metadata_csum` 机制在计算每个 Inode、目录块、区段树节点与位图块的 CRC32C 校验和时，先用文件系统 `fs_uuid` 预计算种子，再串联混入该结构体的逻辑身份 `(inum, i_generation)` 或 `(block_no)`，使任何错位写、旧代次残留块或跨卷混入块在读取瞬间立即暴露。请为日志文件系统存储层实现一套可嵌入的 C++17 元数据带种子校验和与防错位写验证核心库（零外部依赖，内置标准 Castagnoli CRC32C，`-Wall -Wextra -Wconversion -Werror`）。实现要点：1）分层种子计算：`csum_seed = crc32c(~0u, fs_uuid)`；针对 Inode 串联 `(ino, i_generation)`、针对 Extent 树节点串联 `(ino, i_generation, logical_block)`、针对目录尾块（`ext4_dir_entry_tail`，位于块尾固定 12 字节且带魔数 `rec_len=12, file_type=0xDE`）串联 `(dir_ino, dir_gen)`，并严格按规范在计算校验和时将结构体中的 `checksum` 字段槽位临时视为全零；2）支持 16 位低位 + 16 位高位拆分存储的 32 位 Inode 校验和读写与大端/小端无关的固定小端磁盘布局，以及 Inode 回收复用时递增 `i_generation` 使磁盘上任何残留的旧代次数据/间接块自动校验失效；3）故障注入与诊断引擎：支持模拟随机位翻转、两块合法元数据互换位置（错位写）、复写旧代次残留块（丢失写）以及在线 UUID 变更（通过 `metadata_csum_seed` 独立持久种子字段实现改 UUID 无需全盘重算元数据校验和）。测试须覆盖全部元数据块类型往返编解码、错位互换块 100% 检出、旧代次残留拦截以及 `metadata_csum_seed` 在线改 UUID 免重算校验。
+# meta_csum — 日志文件系统元数据带种子校验与防错位写核心库
+
+零外部依赖的可嵌入 C++17 静态库，实现 ext4 `metadata_csum` 风格的分层种子
+CRC32C 校验体系。块内容完好但被写到错误物理位置（错位写 / Misdirected
+Write）、旧代次残留块被复写（丢失写 / Lost Write）、以及跨卷混入块，都会在
+读取校验瞬间暴露。
+
+## 构建与测试
+
+```sh
+cmake -S . -B build && cmake --build build && ctest --test-dir build
+# 或直接：
+make
+```
+
+库与测试均以 `-Wall -Wextra -Wconversion -Werror` 编译（另验证过
+`-Wpedantic -Wshadow -Wsign-conversion` 下也零警告）。
+
+## 分层种子模型
+
+1. 卷种子：`seed = crc32c(0xFFFFFFFF, fs_uuid)`，保留未取反的原始 CRC 状态
+   以便继续链式更新；种子独立持久化在超级块的 `metadata_csum_seed` 字段。
+2. 每类元数据在种子上再串联固定小端编码的逻辑身份，然后对整个块计算
+   CRC32C；计算时校验和槽位严格按全零喂入（块自身从不校验自己）。
+
+| 块类型 | 串联身份 | 校验和存放 |
+| --- | --- | --- |
+| Inode | `(ino, i_generation)` | 0x7C 低 16 位 + 0x7E 高 16 位 |
+| Extent 树节点 | `(ino, i_generation, logical_block)` | 块头 0x0C 的 32 位 |
+| 目录块 | `(dir_ino, dir_gen)`，尾块 `rec_len=12, file_type=0xDE` | 尾部 12 字节内偏移 0x08 |
+| 位图块 | `(block_no)` | 块末 4 字节 |
+
+所有多字节磁盘字段固定小端，宿主机字节序无关。
+
+## 关键机制
+
+- **Inode 16+16 拆分校验和**：`inode_read_checksum` /
+  `inode_write_checksum` 拼装 32 位 CRC；两个 16 位槽位在校验时分别按零槽处理。
+- **代次回收**：`inode_reuse` 递增 `i_generation` 并重新盖章，磁盘上任何旧
+  代次 Inode 映像、Extent 节点与目录块立即校验失效。
+- **在线改 UUID**：`Superblock::set_uuid_online` 只改 UUID，持久化的
+  `metadata_csum_seed` 保持不变，因此所有已盖章元数据无需重算校验和。
+- **故障注入引擎**：`FaultEngine` 提供确定性随机位翻转（SplitMix64）、两块
+  互换（错位写）、旧块复写（丢失写）与随机载荷生成。
+
+## 目录
+
+- `include/metacsum/`：`crc32c.hpp`（Castagnoli CRC32C）、`endian.hpp`、
+  `types.hpp`、`superblock.hpp`、`codec.hpp`、`faults.hpp`
+- `src/`：对应实现，编译为静态库 `meta_csum`
+- `tests/`：零依赖断言框架与 21 个测试套件，共 7000+ 项检查
+
+## 测试覆盖
+
+- CRC32C 标准向量（`"123456789" -> 0xE3069283`）与独立位级参考实现全长度交叉比对
+- 四类元数据块往返编解码、固定小端磁盘布局与尾块魔数
+- Inode 全 128 字节 × 8 位穷举位翻转、Extent/位图各 2000 次随机位翻转全部检出
+- 同位图/Extent/目录/Inode 互换及跨类型互换 100% 检出
+- 旧代次 Inode、Extent、目录残留块复写后全部拦截
+- 在线 UUID 变更后块字节不变、校验全部继续通过，异卷种子仍被拒绝
