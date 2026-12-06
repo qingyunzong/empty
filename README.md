@@ -1,1 +1,99 @@
-Linux 现代多核块设备层 `blk-mq`（Multi-Queue Block IO Queueing Mechanism）采用两级队列解耦多核提交与设备派发：每个 CPU 核拥有无锁软件暂存队列（`blk_mq_ctx`）并将请求映射至硬件派发队列（`blk_mq_hw_ctx` / `hctx`），每个请求在进入驱动前必须从固定容量 `queue_depth` 的分层缩放位图 `sbitmap`（由多个缓存行对齐的 `word` 构成，利用每 CPU 随机/轮询 `alloc_hint` 消除跨核缓存行乒乓，并通过 `sbq_wait_state` 批量唤醒水位 `wake_batch` 避免惊群效应）申请唯一标签（Tag，区分普通标签与同步/保留标签 `reserved_tags`）；在派发前，电梯合并层按 LBA 连续性与方向执行前向合并（Front Merge）、后向合并（Back Merge）与相邻请求二次级联合并（Attempt Merge，受 `max_segments` 与 `max_sectors` 硬件约束），并在设备返回 `BLK_STS_RESOURCE` 忙信号时保留原 Tag 放回 `dispatch` 重派队列。请为高性能存储 I/O 调度引擎实现一套可嵌入的 C++17 `blk-mq` `sbitmap` 标签分配与多队列合并派发库（纯标准库与 `<atomic>`，`-Wall -Wextra -Wconversion -Werror`）。核心机制：1）实现缓存行对齐的无锁 `sbitmap_queue`：支持普通/保留两段标签池、动态调整浅层深度（`shallow_depth` 限制异步写占满队列饿死同步读）、无锁原子位抢占与 `wake_batch` 批量唤醒机制；2）实现 `ctx -> hctx` 多核拓扑映射（支持 `nr_hw_queues < nr_cpus` 多对一映射与热插拔重映射）及请求电梯合并器（精准处理同方向相邻 LBA 前向/后向/双请求级联合并、禁止跨 `FUA/FLUSH` 屏障或超出 `max_sectors` 错误合并）；3）实现完整的派发、忙退回重排与完成释放状态机。测试须在 8 线程并发高频读写压测下验证零标签重复分配、浅层深度保护防止异步写饿死同步读、以及复杂乱序 LBA 合并后总扇区与边界 100% 守恒。
+# Embeddable C++17 blk-mq sbitmap tag allocator & multi-queue merge/dispatch library
+
+A header-only, standard-library-only (`<atomic>`, `<mutex>`, `<map>`, ...)
+implementation of the core Linux `blk-mq` data paths: a layered, cache-line
+aligned `sbitmap` tag allocator with batched wakeups, a CPU->hardware-queue
+topology with hot-plug re-mapping, an LBA elevator that performs
+front/back/cascade merges behind barrier and size guards, and the full
+submit -> dispatch -> busy-requeue -> complete state machine.
+
+## Layout
+
+| Header | Responsibility |
+| --- | --- |
+| `include/blkmq/tags.hpp` | Lock-free `SbitmapQueue`: aligned words, normal + reserved tag pools, per-CPU alloc hints, dynamic `shallow_depth`, `wake_batch` batching, blocking allocation with timeouts. |
+| `include/blkmq/topology.hpp` | `CpuTopology`: many-to-one `ctx -> hctx` mapping, atomic hot-plug `remap()` / `set_nr_cpus()` under a `shared_mutex`. |
+| `include/blkmq/request.hpp` | `Request`, `Op` (read/write/FUA/FLUSH), `ReqState`, `BlkStatus`. |
+| `include/blkmq/elevator.hpp` | Per-hctx `Elevator`: front merge, back merge, cascaded attempt merge, FUA/FLUSH barrier split, `max_sectors`/`max_segments` limits, overlap rejection. |
+| `include/blkmq/blockmq.hpp` | `BlockMQ` facade wiring tags + topology + per-hctx elevators, a stable request free-list, and the dispatch/requeue/complete state machine. |
+
+## Key design points
+
+- **Lock-free fast path.** Allocation clears a free bit with one
+  `compare_exchange_weak` per 64-bit word; the CAS's updated value is reused on
+  retry so no extra load can alias another core's bit. Free is an atomic
+  bit-set. Blocking is isolated behind per-queue mutex/condvar on the slow path.
+- **Cache-line isolation.** `SbitmapWord`, `AllocHint` and `SbqWaitState` are
+  64-byte aligned; per-CPU random/round-robin hints keep distinct cores on
+  distinct words/bits to avoid cross-core ping pong.
+- **Two tag segments.** Normal tags `[0, normal_depth)` and reserved tags
+  `[normal_depth, nr_tags)` are independent bitmaps. `shallow_depth` restricts
+  async writes to a prefix of the normal pool so sync reads always retain
+  headroom (anti-starvation); the cap is enforced per word, never exposing a
+  tag above the shallow limit.
+- **Batched wakeup (`wake_batch`).** Frees accumulate on an `SbqWaitState`;
+  one waiter is woken only when the watermark is reached and no batch is
+  already spinning, eliminating the thundering herd while guaranteeing no lost
+  wakeup (a failed spinner hands the slot to the next waiter).
+- **Elevator correctness.** Only same-direction, exactly-adjacent requests
+  merge; `FLUSH`/`FUAWrite` barriers never merge and block merges across their
+  LBA; `max_sectors`/`max_segments` cap each surviving request; overlapping
+  (non-adjacent) bios are rejected. Coverage is recomputed from boundaries on
+  every fold, so total sectors and covered LBA ranges are conserved.
+- **Stable request storage.** Request objects live in an address-stable
+  free-list independent of tag lifetime, so a tag freed by a merge can be
+  recycled without corrupting a surviving in-flight request. Requeue keeps the
+  original tag and pushes the request to the dispatch head.
+
+## Build and test
+
+Strict flags used everywhere:
+`-std=c++17 -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Werror`.
+
+```sh
+# CMake
+cmake -S . -B build && cmake --build build -j
+(cd build && ctest --output-on-failure)
+
+# or plain make
+make test
+```
+
+The single binary `blkmq_tests` contains 22 cases:
+
+- sbitmap exhaustion/uniqueness, reserved-pool isolation, shallow cap,
+  multi-threaded no-duplicate stress, batched wakeup watermark, timeout;
+- elevator back/front/cascade merge, direction mismatch, FUA/FLUSH barrier
+  split, sector/segment limits, shuffled fuzz conservation and capped-boundary
+  conservation (every LBA covered exactly once);
+- topology many-to-one mapping, hot-plug remap/CPU growth, concurrent lookups
+  during remapping;
+- end-to-end 8-producer/1-driver pipeline with requeues, shallow
+  anti-starvation, hot-plug preserving in-flight requests, and a race-free
+  owner oracle asserting zero duplicate tag allocation with every tag and
+  request slot returned at shutdown.
+
+The library is also verified under ThreadSanitizer and
+AddressSanitizer/UBSan (LeakSanitizer disabled where the sandbox blocks
+ptrace).
+
+## Minimal usage
+
+```cpp
+#include "blkmq/blockmq.hpp"
+using namespace blkmq;
+
+BlockMQ mq(BlkMqConfig{/*nr_cpus=*/8, /*nr_hw_queues=*/4,
+                       /*queue_depth=*/128, /*reserved=*/16,
+                       /*shallow=*/96, /*wake_batch=*/8});
+
+int tag = mq.alloc_tag(/*cpu=*/0, /*async_write=*/true);
+if (tag != SbitmapQueue::kNoTag) {
+  Request* r = mq.submit_tagged(tag, 0, Op::kWrite,
+                                /*sector=*/128, /*sectors=*/4, /*segments=*/1);
+  for (Request* d : mq.dispatch(r->hctx)) {
+    if (device_busy()) mq.requeue(d);   // keeps d->tag
+    else               mq.complete(d);  // releases the tag
+  }
+}
+```

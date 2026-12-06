@@ -1,0 +1,64 @@
+Start testing: Dec 07 07:53 CST
+----------------------------------------------------------
+1/1 Testing: blkmq_tests
+1/1 Test: blkmq_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48297--ps-07170fb97f/workspace/build_rel/blkmq_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48297--ps-07170fb97f/workspace/build_rel
+"blkmq_tests" start time: Dec 07 07:53 CST
+Output:
+----------------------------------------------------------
+[ RUN  ] sbitmap_exhaust_and_unique
+[  OK  ] sbitmap_exhaust_and_unique
+[ RUN  ] sbitmap_reserved_pool_isolation
+[  OK  ] sbitmap_reserved_pool_isolation
+[ RUN  ] sbitmap_shallow_depth_caps_async_writes
+[  OK  ] sbitmap_shallow_depth_caps_async_writes
+[ RUN  ] sbitmap_concurrent_no_duplicates
+[  OK  ] sbitmap_concurrent_no_duplicates
+[ RUN  ] sbitmap_blocking_and_wake_batch
+[  OK  ] sbitmap_blocking_and_wake_batch
+[ RUN  ] sbitmap_allocate_timeout
+[  OK  ] sbitmap_allocate_timeout
+[ RUN  ] elevator_back_merge
+[  OK  ] elevator_back_merge
+[ RUN  ] elevator_front_merge
+[  OK  ] elevator_front_merge
+[ RUN  ] elevator_cascade_three_requests
+[  OK  ] elevator_cascade_three_requests
+[ RUN  ] elevator_direction_mismatch_no_merge
+[  OK  ] elevator_direction_mismatch_no_merge
+[ RUN  ] elevator_barriers_never_merge_and_split
+[  OK  ] elevator_barriers_never_merge_and_split
+[ RUN  ] elevator_respects_max_sectors_and_segments
+[  OK  ] elevator_respects_max_sectors_and_segments
+[ RUN  ] elevator_fuzz_conservation
+[  OK  ] elevator_fuzz_conservation
+[ RUN  ] elevator_capped_boundary_conservation
+[  OK  ] elevator_capped_boundary_conservation
+[ RUN  ] topology_many_to_one_mapping
+[  OK  ] topology_many_to_one_mapping
+[ RUN  ] topology_hotplug_remap
+[  OK  ] topology_hotplug_remap
+[ RUN  ] topology_concurrent_lookups_during_remap
+[  OK  ] topology_concurrent_lookups_during_remap
+[ RUN  ] blockmq_requeue_keeps_tag_and_redelivers
+[  OK  ] blockmq_requeue_keeps_tag_and_redelivers
+[ RUN  ] blockmq_completion_releases_tag
+[  OK  ] blockmq_completion_releases_tag
+[ RUN  ] blockmq_e2e_8thread_no_duplicate_tags
+[  OK  ] blockmq_e2e_8thread_no_duplicate_tags
+[ RUN  ] blockmq_shallow_protects_sync_readers
+[  OK  ] blockmq_shallow_protects_sync_readers
+[ RUN  ] blockmq_hotplug_preserves_inflight
+[  OK  ] blockmq_hotplug_preserves_inflight
+
+22 tests, 0 failure(s)
+<end of output>
+Test time =   5.49 sec
+----------------------------------------------------------
+Test Passed.
+"blkmq_tests" end time: Dec 07 07:53 CST
+"blkmq_tests" time elapsed: 00:00:05
+----------------------------------------------------------
+
+End testing: Dec 07 07:53 CST
