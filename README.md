@@ -1,1 +1,122 @@
-Linux 内核经典的无锁环形队列 `kfifo`（`include/linux/kfifo.h`）在单生产者-单消费者（SPSC）场景下，通过将缓冲区容量固定为 2 的幂次并让 32 位无符号头尾索引 `in`、`out` 自然单调递增（永不手动取模归零，仅在访问底层数组时用 `idx & mask` 截断，且直接以无符号减法 `in - out` 计算已用长度）彻底消除了满/空歧义与锁开销，并借助 C++11/内核 `acquire-release` 内存序屏障保证跨核可见性；在实际内核追踪与网络收包中，还广泛使用其变长记录变体（`kfifo_rec`：每条记录前置 1 或 2 字节长度头，支持跨数组末尾回绕的两段式拷贝与零拷贝预留提交 `reserve/commit`、`peek/consume`）。请为内核态/用户态高吞吐遥测采集引擎实现一套可嵌入的 C++17 无锁 `kfifo` 字节流与变长记录环形缓冲库（仅用标准库与 `<atomic>`，`-Wall -Wextra -Wconversion -Werror`）。核心机制：1）严格实现 2 幂次无锁字节流 `KfifoBytes`：使用精确 `std::memory_order_acquire` / `release`（禁用无脑 `seq_cst`），支持跨缓冲区物理末尾自动拆分两段 `memcpy`、无符号 32 位 `in`/`out` 跨 `0xFFFFFFFF -> 0x00000000` 自然回绕正确性（单元测试须支持从 `0xFFFFFFF0` 附近初始化强制覆盖真实回绕边界）；2）实现变长记录环形队列 `KfifoRecord`（支持 1/2/4 字节长度头策略）：保证每条记录原子完整写入（空间不足容纳头+载荷时严禁半写，立即返回失败），支持只读 `peek` 查看下一条记录长度与两段式切片而不消费、`skip` 快速丢弃以及批量 `out` 消费；3）支持零拷贝分段视图（Scatter-Gather Span）减少二次拷贝。测试须覆盖 `uint32_t` 索引真实回绕跨零压测、双线程数百万条随机变长记录并发读写与 CRC 逐条校验零损坏、以及满/空临界边界。
+# kfifo-cpp — embeddable lock-free SPSC ring buffers (C++17)
+
+A header-only C++17 implementation of the Linux kernel `kfifo` design for
+high-throughput telemetry/tracing pipelines: a power-of-two byte ring plus a
+variable-length record layer, using only the C++ standard library and
+`<atomic>`. Everything builds clean with
+`-Wall -Wextra -Wconversion -Wsign-conversion -Werror`.
+
+## Layout
+
+```
+include/kfifo/
+  kfifo_span.hpp      Segment / ScatterView scatter-gather views + copy helpers
+  kfifo_bytes.hpp     KfifoBytes  — lock-free SPSC byte stream
+  kfifo_record.hpp    KfifoRecord — framed variable-length records (1/2/4-byte header)
+tests/                unit + wrap + multi-million record concurrency tests
+examples/             zero-copy telemetry producer/consumer demo
+```
+
+## Core mechanics
+
+### `KfifoBytes`
+
+- Capacity is fixed at construction and must be a power of two in `[2, 2^31]`.
+- Producer index `in` and consumer index `out` are `std::atomic<uint32_t>`
+  and grow monotonically; they are never reset modulo the capacity. Physical
+  slots are addressed with `index & mask`, so the natural
+  `0xFFFFFFFF -> 0x00000000` unsigned wrap is handled for free.
+- Occupancy is the unsigned subtraction `in - out` (defined to wrap mod 2^32),
+  which removes the classic full/empty ambiguity without wasting a slot.
+- Memory ordering is exactly acquire/release, never `seq_cst`:
+  producer publishes payload writes with a release store of `in`; the
+  consumer acquire-loads `in`. The consumer release-stores `out`; the
+  producer acquire-loads `out` when computing free space. Same-side accesses
+  are relaxed.
+- Writes and reads that cross the physical end of the array are served as a
+  two-segment scatter-gather view; no bounce buffer is needed.
+
+### `KfifoRecord<HeaderBytes>`
+
+- `HeaderBytes` is `1`, `2` or `4` and selects a fixed-width little-endian
+  length prefix that counts payload bytes (the header itself excluded).
+- A record is `[length prefix][payload]` and is all-or-nothing: if header +
+  payload do not fit, the push fails immediately and the ring is untouched
+  (half-written records are impossible).
+- Zero-copy API: `reserve_record()` returns a payload-only
+  `MutableScatterView` (the prefix is staged and published together at
+  `commit_record()`); `peek_record()` returns a read-only
+  `ConstScatterView` without consuming; `consume_record()`, `skip_record()`,
+  `skip_records(n)` and the visitor-based `drain()` provide single and batch
+  consumption with a single release store per batch.
+- The length prefix itself may straddle the physical end; framing always
+  goes through the two-segment views.
+
+### Scatter-gather spans
+
+`SegmentT<T>` is one contiguous fragment; `ScatterViewT<T>` holds at most
+two and supports logical indexing, `drop_prefix()` and free
+`copy_in()`/`copy_out()` helpers that walk both fragments. Views are cheap
+value types that borrow ring storage; they never own memory.
+
+## Threading contract
+
+Strict SPSC: exactly one producer thread may call `push`/`reserve_*`/
+`commit_*`, and exactly one consumer thread may call `pop`/`peek*`/
+`consume*`/`skip*`/`drain`. `reset()`/`debug_reset_at()` require both
+threads to be quiescent.
+
+## Building and testing
+
+```sh
+make test                       # direct Makefile build + all suites
+# or
+cmake -S . -B build && cmake --build build -j
+ctest --test-dir build --output-on-failure
+./build/telemetry_demo
+```
+
+The concurrency scale can be overridden for quick/slow runs:
+
+```sh
+KFIFO_TEST_RECORDS=10000000 ./build-make/test_concurrency
+```
+
+### What the tests cover
+
+- `test_kfifo_bytes`: push/pop, full/empty boundaries, oversize rejection,
+  physical-end two-segment split, zero-copy reserve/commit, forced wrap at
+  `0xFFFFFFF0`/`0xFFFFFFF8` with geometry checks, and a natural 2^32 wrap
+  driven purely through ordinary push/pop traffic on a 4-byte ring.
+- `test_kfifo_record`: all three header widths, framing of zero-length
+  records, all-or-nothing rejection at the exact full boundary, prefix and
+  payload straddling the physical end, `peek`/`skip`/batch `drain`,
+  zero-copy reserve/commit, plus a 30k-iteration shadow-queue fuzz test
+  parked at the uint32 wrap boundary.
+- `test_concurrency`: two-thread SPSC runs over millions of random-length
+  records (default 2,000,000 for the 2-byte header mode) where every frame
+  carries a sequence number and an IEEE CRC-32; the consumer verifies order
+  and integrity per record. A byte-level SPSC block test is included too.
+
+Sanitizer builds (ASan/UBSan/TSan) have been used during development; TSan
+reports no data races.
+
+## Minimal usage
+
+```cpp
+#include "kfifo/kfifo_record.hpp"
+
+kfifo::KfifoRecord<2> ring(4096);
+
+// producer: zero-copy reservation
+auto slot = ring.reserve_record(sizeof(Event));
+kfifo::copy_in(slot, &event, sizeof(Event));
+ring.commit_record(slot);
+
+// consumer: non-destructive peek then explicit consume
+if (auto view = ring.peek_record(); !view.empty()) {
+    Event out{};
+    kfifo::copy_out(&out, sizeof(out), view);  // handles both segments
+    ring.consume_record(view);
+}
+```
