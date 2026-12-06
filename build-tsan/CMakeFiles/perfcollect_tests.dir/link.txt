@@ -1,0 +1,1 @@
+/usr/bin/c++ -fsanitize=thread -fno-omit-frame-pointer -g -fsanitize=thread -Wl,--dependency-file=CMakeFiles/perfcollect_tests.dir/link.d CMakeFiles/perfcollect_tests.dir/tests/perf_collector_test.cpp.o -o perfcollect_tests

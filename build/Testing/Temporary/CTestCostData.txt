@@ -1,0 +1,2 @@
+perfcollect_tests 2 0.0110845
+---

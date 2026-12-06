@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -g -DNDEBUG -Wl,--dependency-file=CMakeFiles/perfcollect_tests.dir/link.d CMakeFiles/perfcollect_tests.dir/tests/perf_collector_test.cpp.o -o perfcollect_tests

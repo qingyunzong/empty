@@ -1,0 +1,19 @@
+Start testing: Dec 07 05:17 CST
+----------------------------------------------------------
+1/1 Testing: perfcollect_tests
+1/1 Test: perfcollect_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48714--ps-7e9030c345/workspace/build/perfcollect_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261207/uid-48714--ps-7e9030c345/workspace/build
+"perfcollect_tests" start time: Dec 07 05:17 CST
+Output:
+----------------------------------------------------------
+all perfcollect tests passed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"perfcollect_tests" end time: Dec 07 05:17 CST
+"perfcollect_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 07 05:17 CST
