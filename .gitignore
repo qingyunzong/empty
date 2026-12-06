@@ -1,0 +1,14 @@
+# CMake / build artifacts
+build/
+build-verify/
+cmake-build-*/
+compile_commands.json
+*.o
+*.a
+mc_tests
+mc_demo
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
