@@ -1,0 +1,52 @@
+Start testing: Dec 08 03:27 CST
+----------------------------------------------------------
+1/1 Testing: alerteng_tests
+1/1 Test: alerteng_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-48734--ps-974d726ab5/workspace/build/tests/alerteng_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-48734--ps-974d726ab5/workspace/build/tests
+"alerteng_tests" start time: Dec 08 03:27 CST
+Output:
+----------------------------------------------------------
+[ PASS ] StateMachine.pendingPromotesToFiringAtForBoundary
+[ PASS ] StateMachine.conditionBreaksBeforeForResetsToInactive
+[ PASS ] StateMachine.keepFiringReactivationDoesNotResetFor
+[ PASS ] StateMachine.keepFiringExpiresToInactive
+[ PASS ] StateMachine.zeroForFiresImmediatelyAndZeroKeepRecoversAtOnce
+[ PASS ] StateMachine.thresholdEdgeIsInclusiveForGte
+[ PASS ] Staleness.shortGapReusesLastValue
+[ PASS ] Staleness.timeoutBeyondStalenessTreatsSeriesAsAbsent
+[ PASS ] Staleness.staleMarkerTerminatesImmediatelyEvenInsideDelta
+[ PASS ] Staleness.freshSampleAfterStaleMarkerRevivesSeries
+[ PASS ] Staleness.gapThenRecoveryEvaluatesCarriedValueBeforeNewSample
+[ PASS ] Staleness.timeoutWithKeepFiringCountsDownThenExpires
+[ PASS ] Routing.continueBranchFansOutToMultipleReceivers
+[ PASS ] Routing.nonContinueFirstMatchStopsSiblingEvaluation
+[ PASS ] Routing.fallbackReceiverWhenNothingMatches
+[ PASS ] Routing.matchedLeafWithoutReceiverInheritsParent
+[ PASS ] Routing.continueOnCriticalWithoutDeeperMatchUsesInheritedReceiver
+[ PASS ] Routing.duplicateReceiversAreDeduplicated
+[ PASS ] Silence.halfOpenWindowBoundaries
+[ PASS ] Inhibit.targetSuppressedWhenSourceActiveAndEqualLabelsMatch
+[ PASS ] Inhibit.mismatchOnEqualLabelBreaksSuppression
+[ PASS ] Inhibit.equalKeyMissingOnBothSidesCountsAsEqual
+[ PASS ] Inhibit.equalKeyMissingOnOneSideBreaksSuppression
+[ PASS ] Inhibit.nonActiveSourceDoesNotSuppress
+[ PASS ] Inhibit.keepFiringSourceStillSuppresses
+[ PASS ] Inhibit.alertNeverSuppressesItself
+[ PASS ] Matchers.eqAndNeqIncludingAbsentKey
+[ PASS ] Matchers.prefixAndNotPrefix
+[ PASS ] Matchers.regexFullMatchWithNfa
+[ PASS ] Matchers.regexQuantifiersAndGroups
+[ PASS ] Matchers.invalidRegexCompilesToNonMatching
+[ PASS ] Matchers.fingerprintCanonicalizesInsertionOrder
+[ PASS ] Matchers.matcherSetCombinesWithAnd
+33/33 tests passed
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"alerteng_tests" end time: Dec 08 03:27 CST
+"alerteng_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 03:27 CST

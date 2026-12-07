@@ -1,0 +1,8 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-48734--ps-974d726ab5/workspace/build/cmake_install.cmake",
+		"/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-48734--ps-974d726ab5/workspace/build/tests/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

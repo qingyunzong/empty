@@ -1,0 +1,2 @@
+/usr/bin/ar qc libalerteng.a CMakeFiles/alerteng.dir/src/labels.cpp.o CMakeFiles/alerteng.dir/src/matchers.cpp.o CMakeFiles/alerteng.dir/src/nfa.cpp.o CMakeFiles/alerteng.dir/src/engine.cpp.o CMakeFiles/alerteng.dir/src/routing.cpp.o
+/usr/bin/ranlib libalerteng.a
