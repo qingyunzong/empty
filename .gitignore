@@ -1,0 +1,6 @@
+build/
+cmake-build-*/
+*.o
+*.obj
+gsb_tests
+gsb_quickstart
