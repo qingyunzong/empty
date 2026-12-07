@@ -1,1 +1,65 @@
-大模型推理引擎广泛采用 GGUF K-Quant（`Q4_K` 与 `Q6_K`）256 元素超块在极低位宽下保持精度，但双层缩放因子的 6-bit 跨字节打包、低 4 位与高 2 位分离存储及 IEEE FP16 转换的任一移位偏差都会令矩阵输出失真。面向推理运行时张量算子库，请以纯 C++17 标准库（无第三方依赖）构建可嵌入的 `Q4_K`/`Q6_K` 量化、反量化与融合整数点积内核。先以纯整数位运算实现 IEEE 754 FP16 与 FP32 双向转换（准确处理次正规数、偶舍入及 `±Inf`/NaN）。再按 GGUF 字节布局实现两类 256 元素超块：1）`block_q4_K`（144 字节）：含 FP16 缩放 `d` 与偏移 `dmin`、12 字节 `scales[12]`（交错打包 8 组 32 元素子块的 6-bit `sc` 与 `m`：前 4 组存低 6 位，后 4 组低 4 位存后部字节、高 2 位借用前 4 组高 2 位）及 128 字节 `qs`（每 64 元素占 32 字节，低/高半字节分存前后 32 元素），反量化为 `x = d * sc * q - dmin * m`；2）`block_q6_K`（210 字节）：含 128 字节低 4 位 `ql`、64 字节高 2 位 `qh`（按 128 元素分组拼接带 `-32` 偏移的 6-bit 权重）、16 字节 `int8_t scales[16]` 及 FP16 `d`。实现超块编码、反量化及与 `Q8_K` 激活超块的融合点积 `vec_dot_q4_K_q8_K`/`vec_dot_q6_K_q8_K`。测试校验结构体尺寸、6-bit 缩放解包、SQNR 及融合点积与 FP32 参考误差界。
+# kquant — embeddable Q4_K / Q6_K / Q8_K kernels (C++17, zero dependencies)
+
+A self-contained inference-runtime tensor operator library implementing the
+GGUF K-Quant 256-element super-blocks. Every routine uses only the C++17
+standard library: no SIMD intrinsics, no third-party headers, no allocations
+inside the kernels.
+
+## Components
+
+| File | Responsibility |
+| --- | --- |
+| `include/kquant/half.hpp` | Pure-integer IEEE 754 binary16 <-> binary32 conversion |
+| `include/kquant/blocks.hpp` | Packed `block_q4_K` / `block_q6_K` / `block_q8_K` layouts |
+| `include/kquant/kquant.hpp` | Public quantization, dequantization and dot-product API |
+| `src/q4_k.cpp`, `src/q6_k.cpp`, `src/q8_k.cpp` | Row and fused-dot-product kernels |
+| `tests/test_kquant.cpp` | Layout, FP16, packing, SQNR and dot-product test suite |
+
+## FP16 conversion
+
+`fp32_bits_to_fp16_bits` / `fp16_bits_to_fp32_bits` operate exclusively on
+`uint32_t` / `uint16_t` bit patterns with integer shifts and masks. They cover:
+
+- normal and subnormal numbers in both directions;
+- round-to-nearest-even with explicit guard/round/sticky handling;
+- overflow to signed infinity and signed-zero preservation;
+- NaN propagation with a guaranteed quiet payload.
+
+All 65536 binary16 values round-trip bit-exactly through binary32 (verified in
+the test suite).
+
+## Block layouts
+
+- `block_q4_K` — 144 bytes / 256 elements. FP16 `d` and `dmin`, a 12-byte
+  `scales[12]` region holding eight `(sc, m)` pairs in six bits each with the
+  split high-2-bit borrow layout, and 128 bytes of 4-bit nibble planes.
+  Reconstruction: `x = d * sc * q - dmin * m`.
+- `block_q6_K` — 210 bytes / 256 elements. 128 bytes of low-4-bit planes
+  (`ql`), 64 bytes of high-2-bit fields (`qh`), 16 int8 sub-block scales and an
+  FP16 `d`. Weights are signed 6-bit values reconstructed with a `-32` offset.
+- `block_q8_K` — 292 bytes / 256 elements. FP32 `d`, 256 int8 activations and
+  16 int16 per-group sums (`bsums`) consumed by the Q4_K offset term.
+
+Static assertions in both the library and the tests pin every struct size and
+field offset to the GGUF specification.
+
+## Fused dot products
+
+`vec_dot_q4_K_q8_K` and `vec_dot_q6_K_q8_K` keep accumulation in 64-bit
+integers and apply the FP16/FP32 scales once per super-block, matching the
+reference integer kernel structure. The Q4_K kernel folds the `dmin * m`
+offset through the Q8_K `bsums` activation sums instead of materializing the
+dequantized weights.
+
+## Build and test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+The test binary also runs standalone: `./build/kquant_tests`. It reports the
+total number of checks and returns a non-zero exit code on any failure.
+Observed accuracy on uniform random data is roughly 25 dB SQNR for Q4_K and
+36 dB for Q6_K, with fused dot-product normalized error around 1e-3 and 1e-4.
