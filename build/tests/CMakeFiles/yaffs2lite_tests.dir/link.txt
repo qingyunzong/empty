@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -Wl,--dependency-file=CMakeFiles/yaffs2lite_tests.dir/link.d CMakeFiles/yaffs2lite_tests.dir/test_yaffs2.cpp.o -o yaffs2lite_tests  ../libyaffs2lite.a

@@ -1,0 +1,35 @@
+Start testing: Dec 08 06:42 CST
+----------------------------------------------------------
+1/1 Testing: yaffs2lite_tests
+1/1 Test: yaffs2lite_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests/yaffs2lite_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests
+"yaffs2lite_tests" start time: Dec 08 06:42 CST
+Output:
+----------------------------------------------------------
+[ RUN  ] basic lifecycle + remount
+[ DONE ] basic lifecycle + remount
+[ RUN  ] raw NAND constraints
+[ DONE ] raw NAND constraints
+[ RUN  ] random writes with remounts
+[ DONE ] random writes with remounts
+[ RUN  ] truncate / overwrite / stale masking
+[ DONE ] truncate / overwrite / stale masking
+[ RUN  ] multi-round garbage collection
+[ DONE ] multi-round garbage collection
+[ RUN  ] bad block injection + safe rewrite
+[ DONE ] bad block injection + safe rewrite
+[ RUN  ] power loss at every page + remount
+  crash sweep exercised 46 program interruption points
+[ DONE ] power loss at every page + remount
+[ RUN  ] CRC corruption detection
+[ DONE ] CRC corruption detection
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"yaffs2lite_tests" end time: Dec 08 06:42 CST
+"yaffs2lite_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 06:42 CST

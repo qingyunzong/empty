@@ -1,0 +1,8 @@
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/CMakeFiles/yaffs2lite.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/CMakeFiles/rebuild_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests/CMakeFiles/yaffs2lite_tests.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49135--ps-51017e071b/workspace/build/tests/CMakeFiles/rebuild_cache.dir

@@ -1,0 +1,2 @@
+/usr/bin/ar qc libyaffs2lite.a CMakeFiles/yaffs2lite.dir/src/nand.cpp.o CMakeFiles/yaffs2lite.dir/src/yaffs2.cpp.o
+/usr/bin/ranlib libyaffs2lite.a

@@ -1,0 +1,3 @@
+add_executable(yaffs2lite_tests test_yaffs2.cpp)
+target_link_libraries(yaffs2lite_tests PRIVATE yaffs2lite)
+add_test(NAME yaffs2lite_tests COMMAND yaffs2lite_tests)
