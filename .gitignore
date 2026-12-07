@@ -1,0 +1,4 @@
+/build*/
+/testout.txt
+*.o
+*.a
