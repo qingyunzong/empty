@@ -1,3 +1,26 @@
 cmake_minimum_required(VERSION 3.16)
-project(ps_1c222cc9ae CXX)
+project(ps_1c222cc9ae LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+add_library(clay_codec INTERFACE)
+target_include_directories(clay_codec INTERFACE
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_compile_features(clay_codec INTERFACE cxx_std_17)
+add_library(clay::clay ALIAS clay_codec)
+add_library(clay ALIAS clay_codec)
+
+option(CLAY_BUILD_TESTS "Build CLAY codec tests" ON)
+if(CLAY_BUILD_TESTS)
+  enable_testing()
+  add_executable(clay_tests tests/clay_tests.cpp)
+  target_link_libraries(clay_tests PRIVATE clay_codec)
+  if(MSVC)
+    target_compile_options(clay_tests PRIVATE /W4)
+  else()
+    target_compile_options(clay_tests PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  add_test(NAME clay_tests COMMAND clay_tests)
+endif()
