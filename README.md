@@ -1,1 +1,127 @@
-嵌入式关系数据库在 WAL 模式下依赖共享内存中的 WAL-Index（`-shm`）将逻辑页号快速映射到日志最新帧号，并协调并发快照读与 Checkpoint 回收；一旦双头副本校验、多段哈希表探测或 `aReadMark` 水位更新出现偏差，就会导致脏读或过早覆写活跃快照。为存储引擎事务层编写纯 C++17 标准库实现的嵌入式 WAL-Index 内核，运行于调用方提供的定长页对齐内存区。首页起始处维护两份完全相同的 48 字节 `WalIndexHdr` 副本（含版本号、大小端标记、变更计数器 `iChange`、有效页大小、`mxFrame`、`nPage`、双校验和 `aFrameCksum`、双盐值 `aSalt` 及头部自身 8 字节累加校验和 `aCksum`），读快照前必须验证两副本字节相等且校验和合法。紧随其后维护 5 个 32 位 `aReadMark` 槽位（0 号槽恒为 0，1..4 号槽登记并发读者的快照最大帧号）及写/检查点锁状态：新读者按当前 `mxFrame` 复用匹配槽或占领空闲槽，Checkpoint 计算安全回写上限时不得跨越任何活跃读者的最小非零 `aReadMark`。索引体按每 4096 帧划段，每段存放 4096 项页号表 `aPgno` 与 8192 槽线性探测哈希表 `aHash`（1 基帧号）；查找页号 `pgno` 时从包含 `read_mark` 的最高段向第 0 段逆向探测，返回不超过 `read_mark` 的最大帧号。支持盐值切换引发的 WAL 帧回绕重置（Restart/Reset）并清除旧段残留。测试须模拟多读者交错快照、跨 4096 帧分段、单页高频覆写、Checkpoint 水位推进与双头损坏恢复，对照线性扫描日志帧序列核验零偏差。
+# Embedded WAL-Index Kernel
+
+A pure C++17 standard-library implementation of the WAL-index (`-shm`) kernel
+for an embedded relational database transaction layer. The kernel does not
+allocate or own the shared region: the caller supplies a fixed-size,
+page-aligned memory block and its capacity determines the number of 4096-frame
+segments.
+
+## Memory Layout
+
+All offsets are byte offsets from the caller-provided region.
+
+| Offset | Size | Contents |
+|---:|---:|---|
+| `0` | 48 | First `WalIndexHdr` copy |
+| `48` | 48 | Identical second `WalIndexHdr` copy |
+| `96` | 20 | `uint32_t aReadMark[5]`; slot `0` is always zero |
+| `116` | 12 | `WalLockArea`: writer, checkpoint, checkpoint watermark |
+| `128` | per segment | `WalIndexSegment` |
+
+`WalIndexHdr` is exactly 48 bytes and uses the stable field order:
+
+- `version = 3007000`
+- `reserved`
+- `iChange`
+- `isInit`
+- `bigEndCksum`
+- `pageSize` (SQLite-style encoding: `1` means 65536)
+- `mxFrame`, `nPage`
+- `aFrameCksum[2]`
+- `aSalt[2]`
+- `aCksum[2]`, the paired cumulative checksum over the first 40 header bytes
+
+Each `WalIndexSegment` is exactly 32 KiB:
+
+```cpp
+struct WalIndexSegment {
+  uint32_t aPgno[4096];  // database page number for each local frame
+  uint16_t aHash[8192];  // 1-based local frame index, 0 means empty
+};
+```
+
+The hash home is `(pgno * 383) & 8191` and collisions use linear probing.
+Every appended frame receives one hash entry, so repeated writes to one page
+retain all historical frame candidates.
+
+## Snapshot and Checkpoint Rules
+
+- Before a snapshot is accepted, both header copies must be byte-identical and
+  both header checksums must verify.
+- Reader slots `1..4` store the snapshot maximum frame. A new reader first
+  reuses a slot carrying the current `mxFrame`; otherwise it claims a zero slot.
+- `ReaderLease` is RAII and keeps an in-instance reference count for shared
+  marks; releasing one lease does not clear a slot still used by another lease.
+- The checkpoint safe limit is the minimum nonzero `aReadMark[1..4]`, or
+  `mxFrame` when no reader is active. Checkpoint advancement is clamped to that
+  limit and never moves the watermark backwards.
+- Lookup starts in the segment containing `read_mark` and walks segments down
+  to zero. Inside the boundary segment, frames newer than `read_mark` are
+  filtered out. The largest eligible frame is returned.
+- `reset(salt0, salt1)` (also named `restart(...)`) performs a salt-generation restart, clears all segment
+  residue, read marks and checkpoint state, and publishes a fresh twin header.
+- `repairHeader()` restores one valid twin when the other copy is damaged or
+  the copies diverged. `rebuildFromFrames()` reconstructs the complete index
+  from a linear WAL frame sequence when both headers are unusable.
+
+## Build and Test
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build -j2
+ctest --test-dir build --output-on-failure
+```
+
+The self-contained test executable compares the index against a direct linear
+scan of the frame sequence. It covers:
+
+- 48-byte twin-header layout, equality and checksum validation
+- interleaved multi-reader snapshots and slot reuse/exhaustion
+- crossing 4096-frame segment boundaries and reverse segment lookup
+- 12,000 frames repeatedly writing one hot page
+- checkpoint watermark blocking and advancement as readers release
+- salt-switch reset and removal of old segment residue
+- single-twin repair and dual-header corruption rebuild
+- a four-reader/one-writer threaded stress run
+
+AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer builds were
+also run successfully.
+
+## Minimal Usage
+
+```cpp
+#include "wal_index/wal_index.hpp"
+
+#include <cstdlib>
+
+using namespace walindex;
+
+int main() {
+  constexpr uint32_t segment_count = 3;
+  const size_t bytes = WalIndex::pageAlignedBytes(segment_count);
+  void* region = std::aligned_alloc(kPageAlignment, bytes);
+
+  {
+    WalIndex index(region, bytes);
+
+    index.appendFrame(/*pgno=*/7);
+    index.appendFrame(/*pgno=*/9);
+
+    ReaderLease snapshot;
+    if (index.beginSnapshot(snapshot) != WalIndexStatus::Ok) {
+      return 1;
+    }
+
+    uint32_t frame = 0;
+    if (snapshot.find(7, &frame) != WalIndexStatus::Ok || frame != 1) {
+      return 1;
+    }
+  }
+
+  std::free(region);
+  return 0;
+}
+```
+
+The library target is `wal_index`; applications link against it and include
+`wal_index/wal_index.hpp`.
