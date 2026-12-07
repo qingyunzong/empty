@@ -1,0 +1,9 @@
+build/
+build-*/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+dm_snapshot_tests
+*.log
