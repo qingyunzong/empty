@@ -1,0 +1,10 @@
+/build/
+/build-*/
+*.o
+*.obj
+*.a
+*.out
+*.log
+cmake-build-*/
+.idea/
+.vscode/
