@@ -1,0 +1,9 @@
+/build/
+/build-*/
+*.o
+*.obj
+per_tests
+per_example
+*.gcov
+*.gcda
+*.gcno
