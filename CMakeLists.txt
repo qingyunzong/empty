@@ -1,0 +1,3 @@
+cmake_minimum_required(VERSION 3.16)
+project(ps_8a2f5db6cd CXX)
+set(CMAKE_CXX_STANDARD 17)
