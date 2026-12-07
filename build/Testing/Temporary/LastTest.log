@@ -1,0 +1,45 @@
+Start testing: Dec 08 03:30 CST
+----------------------------------------------------------
+1/1 Testing: vdi_tests
+1/1 Test: vdi_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build/vdi_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build
+"vdi_tests" start time: Dec 08 03:30 CST
+Output:
+----------------------------------------------------------
+[test] corrupt header interception
+  expected error: VDI header: bad signature 0xdeadbeef
+  expected error: VDI header: unsupported version (only VDI 1.1 is accepted)
+  expected error: VDI header: invalid image type
+  expected error: VDI header: cbHeader too small for VDI 1.1 layout
+  expected error: VDI header: block size must be a power of two >= 512
+  expected error: VDI header: block count inconsistent with virtual size/block size
+  expected error: VDI header: BAT/data offsets must be non-zero
+  expected error: VDI header: BAT/data offsets must be non-zero
+  expected error: VDI header: media smaller than 512 bytes
+  expected error: VDI header: BAT overlaps header or data region
+[test] chain linkage rejection
+  expected error: VDI chain: broken UUID linkage between parent and child
+  expected error: VDI header: parent UUID equals image UUID (self reference)
+  expected error: VDI header: parent UUID equals image UUID (self reference)
+  expected error: VDI chain: virtual capacity differs between parent and child
+  expected error: VDI chain: block size differs between parent and child
+  expected error: VDI chain: bottom image must not be a differencing image
+[test] fixed image base read/write
+[test] explicit zero barrier hides parent data
+[test] copy-on-write allocation and block reuse
+[test] three-layer chain randomized byte-for-byte compare
+  expected error: writeAt: write crosses virtual disk capacity
+[test] deleted data never resurrects from parent
+FAIL: top_chain.imageAt(2).batEntry(0) == vdi::kBlockZero at /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/tests/test_vdi.cpp:502
+
+204 checks, 1 failures
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Failed.
+"vdi_tests" end time: Dec 08 03:30 CST
+"vdi_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 08 03:30 CST

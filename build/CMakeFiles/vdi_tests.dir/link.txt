@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -Wl,--dependency-file=CMakeFiles/vdi_tests.dir/link.d CMakeFiles/vdi_tests.dir/tests/test_vdi.cpp.o -o vdi_tests  libvdi.a

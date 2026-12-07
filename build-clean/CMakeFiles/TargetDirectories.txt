@@ -1,0 +1,5 @@
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build-clean/CMakeFiles/vdi.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build-clean/CMakeFiles/vdi_tests.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build-clean/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build-clean/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261208/uid-49136--ps-4246983ffe/workspace/build-clean/CMakeFiles/rebuild_cache.dir

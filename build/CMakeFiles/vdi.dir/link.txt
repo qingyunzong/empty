@@ -1,0 +1,2 @@
+/usr/bin/ar qc libvdi.a CMakeFiles/vdi.dir/src/vdi.cpp.o
+/usr/bin/ranlib libvdi.a
