@@ -1,0 +1,2 @@
+*.test
+/snmpv3/testdata/fuzz/
