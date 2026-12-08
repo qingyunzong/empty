@@ -1,0 +1,1 @@
+核心路由器控制面仿真器在接收不可信对等体发来的 BGP-4（RFC 4271/4760）OPEN 与 UPDATE 报文时，存在恶意路径属性标志位（Extended-Length）与实际长度矛盾、重复属性类型、AS_PATH 段字节计数与段总数不匹配以及 NLRI 前缀位长超过 32/128 位引发恐慌的问题。请为该仿真器实现可导入的 Go BGP 报文流式编解码包，支持 4 字节 ASN、MP_REACH/MP_UNREACH_NLRI、Capabilities 解析及 RFC 7606 错误分类（Treat-as-Withdraw 与 Session Reset 精确区分）。需通过 `go test -fuzz` 覆盖全部属性畸形组合并开启 `-race` 检查，解析缓冲可池化复用且吞吐达到 80 万报文/秒以上。
