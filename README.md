@@ -1,0 +1,1 @@
+数据库透明连接复用器需要实时解析前端与 PostgreSQL 服务端的 Wire Protocol v3 消息流（含 Startup 无类型头包、SSLRequest、Extended Query 的 Parse/Bind/Execute 及 CopyData/CopyBoth），当遇到声明包长小于 4 字节、字符串参数缺少 `0x00` 终结符、Bind 参数计数与格式码计数不符或 Copy 流中途断开时往往出现状态机卡死。请为该复用器交付可导入的 Go 增量流式帧解码与编码包，精准区分 Startup 与常规有标签包、校验全部参数计数边界并隔离单帧最大容量。须通过任意分块与 `go test -fuzz` 校验零 panic、零状态污染，单核吞吐不低于 1.2 GB/s。
