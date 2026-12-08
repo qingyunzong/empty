@@ -1,0 +1,13 @@
+# Build directories
+/build/
+/build-*/
+
+# Test/runtime artifacts
+/atomwal-test-tmp/
+/atomwal-demo.log
+*.log
+/.tmp/
+
+# Editor/tooling
+.cache/
+compile_commands.json
