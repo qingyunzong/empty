@@ -1,0 +1,1 @@
+身份认证代理在校验客户端呈交的 Kerberos V5（RFC 4120）AP-REQ、Ticket 与 Authenticator DER 字节流时，必须抵御非最小 DER 长度编码、GeneralizedTime 缺少时区 Z 或非法闰秒、PrincipalName 组件跨行/空元素以及多应用标签号篡改引发的认证绕过与解析崩溃。请为该代理构建可导入的 Go Kerberos V5 DER 严格解码与编码包，强制执行 DER 规范性规则（拒绝对不定长编码、非规范布尔/整数前导、未排序字段）、准确还原 Realm、PrincipalName、EncryptedData 及 AuthorizationData 列表。需通过 `go test -fuzz` 变异样本与 `-race` 检查，单核每秒可完成 30 万次以上严格解析且无逃逸堆膨胀。
