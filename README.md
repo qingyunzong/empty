@@ -1,0 +1,1 @@
+网络带外采集引擎在接收海量设备上报的 SNMPv3（RFC 3412/3414）BER 报文时，遭遇恶意报文嵌套深层 SEQUENCE 触发栈溢出、长格式长度字段超出 64 位整数、OID 子标识符编码溢出、非规范整数编码以及非法不定长字节流导致的误解析。请为该采集引擎交付可导入的 Go SNMPv3 BER 报文及 VarBind 编解码包，严格解析消息头、USM 安全参数、ScopedPDU 与各 SMIv2 数据类型（含 Counter64、Opaque、IpAddress），对超深嵌套、非规范 OID 编码及截断 TLV 零 panic 拒绝。经过 `go test -fuzz` 与 `-race` 压测，深层嵌套拒绝对栈开销有界，常规 Trap 报文每秒解码吞吐不低于 50 万条。
