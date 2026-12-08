@@ -1,0 +1,1 @@
+网络文件网关的协议前置引擎在处理 SMB2/SMB3 复合请求链（NextCommand 链）与 Negotiate Context 载荷时，频繁遇到恶意构造的 NextCommand 未按 8 字节对齐、链条偏移回指成环、变长安全缓冲区声称长度超越帧尾或压缩转换头原始尺寸失真等问题。请为该网关实现可导入的 Go 协议帧编解码包，支持单条与复合命令双向编解码、Create Context 与 Negotiate Context 校验及会话状态字段解析，对所有偏移回绕、未对齐链接、字段长度溢出与截断负载均零 panic 拒绝。须通过 Go 原生 `go test -fuzz` 与 `-race` 竞态验证，百万次复合包编解码每次分配不超过 2 次且单核吞吐高于 900 MB/s。
