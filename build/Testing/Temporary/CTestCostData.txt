@@ -1,0 +1,5 @@
+sqlite3_recovery_tests 0 0
+sqlite3_recovery_bench_100mb 1 0.380472
+sqlite3_recovery_fuzz 1 0.0327278
+---
+sqlite3_recovery_tests

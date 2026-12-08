@@ -1,0 +1,64 @@
+Start testing: Dec 09 01:28 CST
+----------------------------------------------------------
+1/3 Testing: sqlite3_recovery_tests
+1/3 Test: sqlite3_recovery_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build/sqlite3_recovery_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build
+"sqlite3_recovery_tests" start time: Dec 09 01:28 CST
+Output:
+----------------------------------------------------------
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:121: check failed: walk.ok()
+cell_extent_overflow at page 2 offset 427 cell 1 (file byte 939): cell payload/overflow pointer extends beyond usable page
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:178: check failed: index_walk.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:196: check failed: interior.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:210: check failed: index_interior.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:273: check failed: code_is(header.diagnostic(), ErrorCode::record_header_overflow)
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:285: check failed: cell.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:368: check failed: cell.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:384: check failed: cell.ok()
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/tests/test_recovery.cpp:401: check failed: cell.ok()
+9 test checks failed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Failed.
+"sqlite3_recovery_tests" end time: Dec 09 01:28 CST
+"sqlite3_recovery_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/3 Testing: sqlite3_recovery_fuzz
+3/3 Test: sqlite3_recovery_fuzz
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build/sqlite3_recovery_fuzz" "--iterations" "1500" "--seed" "0x5eed"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build
+"sqlite3_recovery_fuzz" start time: Dec 09 01:28 CST
+Output:
+----------------------------------------------------------
+fuzz iterations=1500 opens=1453 open_failures=47 scan_failures=0 page_failures=8812 cell_failures=0 payload_failures=1599 walk_failures=414 records=3224
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"sqlite3_recovery_fuzz" end time: Dec 09 01:28 CST
+"sqlite3_recovery_fuzz" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/3 Testing: sqlite3_recovery_bench_100mb
+2/3 Test: sqlite3_recovery_bench_100mb
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build/sqlite3_recovery_bench" "--size-mib" "100" "--require-ms" "200"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49152/workspace-2/build
+"sqlite3_recovery_bench_100mb" start time: Dec 09 01:28 CST
+Output:
+----------------------------------------------------------
+size=100 MiB pages=25600 raw_scan_ms=95.2138 parsed_scan_ms=114.892 peak_cache_bytes=8388608
+<end of output>
+Test time =   0.38 sec
+----------------------------------------------------------
+Test Passed.
+"sqlite3_recovery_bench_100mb" end time: Dec 09 01:28 CST
+"sqlite3_recovery_bench_100mb" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 09 01:28 CST
+
+performance =   0.38 sec*proc
+

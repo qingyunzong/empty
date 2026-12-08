@@ -1,0 +1,2 @@
+/usr/bin/ar qc libsqlite3_recovery.a CMakeFiles/sqlite3_recovery.dir/src/diagnostic.cpp.o CMakeFiles/sqlite3_recovery.dir/src/varint.cpp.o CMakeFiles/sqlite3_recovery.dir/src/record.cpp.o CMakeFiles/sqlite3_recovery.dir/src/page.cpp.o CMakeFiles/sqlite3_recovery.dir/src/database.cpp.o CMakeFiles/sqlite3_recovery.dir/src/btree.cpp.o
+/usr/bin/ranlib libsqlite3_recovery.a

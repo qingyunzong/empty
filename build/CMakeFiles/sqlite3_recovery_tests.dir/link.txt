@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -g -DNDEBUG -Wl,--dependency-file=CMakeFiles/sqlite3_recovery_tests.dir/link.d CMakeFiles/sqlite3_recovery_tests.dir/tests/test_recovery.cpp.o -o sqlite3_recovery_tests  libsqlite3_recovery.a -lpthread

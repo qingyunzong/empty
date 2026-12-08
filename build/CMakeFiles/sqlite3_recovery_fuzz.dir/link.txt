@@ -1,0 +1,1 @@
+/usr/bin/c++ -O2 -g -DNDEBUG -Wl,--dependency-file=CMakeFiles/sqlite3_recovery_fuzz.dir/link.d CMakeFiles/sqlite3_recovery_fuzz.dir/tests/fuzz_mutation.cpp.o -o sqlite3_recovery_fuzz  libsqlite3_recovery.a -lpthread
