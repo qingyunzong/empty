@@ -1,0 +1,1 @@
+低时延金融骨干交换机在解析高精度时钟同步报文（IEEE 1588v2 PTPv2）时，遇到 34 字节通用头 messageLength 小于最小消息体、管理报文与信号报文内嵌类型长度值扩展段奇数非偶对齐或越出报文尾部、修正域（CorrectionField）定点纳秒偏移溢出以及截断的 ClockIdentity 端口标识等对抗帧时经常引发解析越界恐慌。请为该交换机实现可导入的 Go PTPv2 报文（含 domainNumber 与 sequenceId 校验）及多类类型长度值扩展编解码包，支持 Sync、Follow_Up、Delay_Req、Delay_Resp、Pdelay 与 Announce 全部核心报文双向序列化、严格大端字节序校验与多扩展链式边界拦截。经原生模糊测试与并发竞态检验零崩溃，单核每秒编解码吞吐达到 100 万帧以上。
