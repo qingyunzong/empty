@@ -1,0 +1,1 @@
+流媒体接入服务器在流式解析 RTMP 协议分块（Chunk Stream）与控制载荷中的 AMF0 数据对象时，遇到 Chunk Basic Header 扩展流 ID 越界、跨 Chunk Type 3 延续时丢失前序时间戳增量、AMF0 Object/ECMAArray 超深嵌套以及 `0x07` Reference 节点指向未定义对象索引形成循环引用导致死循环或崩溃。请为该服务器实现可导入的 Go RTMP 增量分块重组与 AMF0 严格编解码包，准确拦截非法引用环路、超出预算的超大数组及半帧截断异常。通过原生模糊测试与竞态检查验证零恐慌，单核吞吐达到 800 MB/s 以上。
