@@ -1,0 +1,13 @@
+/build/
+/build-*/
+/*.log
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+*.o
+*.obj
+hot_handle_core_test
+hot_handle_stress_test
+hot_handle_index_example
