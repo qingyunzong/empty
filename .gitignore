@@ -1,0 +1,5 @@
+/build/
+/build-validation/
+*.o
+*.obj
+compile_commands.json
