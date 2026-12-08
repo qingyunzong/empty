@@ -1,0 +1,1 @@
+跨云消息总线路由器在解析 AMQP 1.0（ISO 19464）帧载荷时，其自描述类型系统包含定长原语、变长编码、List0/8/32、Map 偶数项与 Described Descriptor 任意嵌套；面对奇数项 Map、Descriptor 自引用成环、Array 元素构造符非法或尺寸超限的畸形帧时路由器极易 OOM 崩溃。请为该路由器提供可导入的 Go AMQP 1.0 类型系统与帧载荷编解码包，正确解码全部规范格式码（Format Code）、紧凑 List/Array 与消息五段式（Header/Properties/ApplicationProperties/Data/Footer）。需经 `go test -fuzz` 变异、嵌套深度拦截及 `-race` 压测，常驻内存受严格限制、单核吞吐不低于 500 MB/s。
