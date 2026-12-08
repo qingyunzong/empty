@@ -1,0 +1,1 @@
+分布式日志代理在落盘前需要校验并重索引客户端投递的 Kafka RecordBatch v2 字节块，常见攻击或损坏包括：外层长度与内部 `records_count` 矛盾、记录内 ZigZag Varint 声明超大负长度、单条记录时间增量倒挂或偏移增量非单调、以及 CRC32C 校验区域偏移错误。请为该日志代理实现可导入的 Go RecordBatch v2 流式编解码与深度校验包，支持批头、Attributes 位（事务/控制批/压缩类型）、变长记录键值与 Header 列表的完整还原。结合 `go test -fuzz` 与 `-race` 检验极端畸形批次零 panic、拒绝超大预分配陷阱，在非压缩模式下批处理校验吞吐高于 1.5 GB/s。
