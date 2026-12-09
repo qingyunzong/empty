@@ -1,0 +1,1 @@
+虚拟桌面安全接入代理审计 XDMCP（X Display Manager Control Protocol）Query、Request、Manage 与 KeepAlive 二进制报文时，固定六字节头声明的 Remaining Length 与变长 ARRAY16/ARRAY8 列表累加不闭合、连接地址数组类型不配对以及超限字符串声明易触发切片恐慌。请构建可导入 Go 代理的流式编解码包，保证逐字节切分输入等价、往返一致、并发零数据竞争且单核吞吐不低于每秒 35 万帧。
