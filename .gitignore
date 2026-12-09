@@ -1,0 +1,10 @@
+/build/
+/build-*/
+/.fault-matrix-work/
+*.o
+*.obj
+*.a
+*.so
+compile_commands.json
+*.tmp
+*.tmp.*
