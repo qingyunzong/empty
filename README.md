@@ -1,0 +1,1 @@
+边缘物联网网关解包 RFC 8323 CoAP-over-TCP 变长帧时，首字节四比特 Len Nibble 十三/十四/十五扩展无符号长度相加溢出、四比特 TKL 超过八字节上限以及后续 Option 十三/十四 Delta-Length 双扩展编码遇到零xFF 载荷标界越界极易引发缓冲区越界。请提供可导入 Go 物联网代理的 CoAP-TCP 编解码校验实现，严格核对空零载荷但存在 Payload Marker、BERT Block 块尺度合法值及往返规范序列化。任意字节流切分与多协程并发场景下确保稳定拒收越界帧。
