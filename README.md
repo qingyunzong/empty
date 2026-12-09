@@ -1,0 +1,1 @@
+无线接入控制器旁路解码 RFC 5415 CAPWAP 控制与数据隧道报文时，变长 Preamble 四字节对齐 Header Len 五比特 word 换算背离实际载体、分片偏移与 Last 分片标志冲突以及十六比特 Message Element Type-Length 越界常引发会话状态机错乱。请提供可导入 Go 无线控制面的 CAPWAP 编解码校验实现，完整处理可选 Radio MAC 与 Wireless Info 头部扩展、消息体总长闭合及编码往返字节一致。随机切片分包与并发控制流下保持解析稳定并拒收越界报文。
