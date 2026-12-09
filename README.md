@@ -1,0 +1,1 @@
+跨平台磁盘镜像审查器读取 HFS+ / HFSX（签名 H+ 与 HX）大端卷映像时，Volume Header 8 区段描述符范围重叠、Catalog B-Tree 节点头 BTHeaderRec 的节点大小或最大键长突破页边界、大小写折叠与二进制键比较错乱以及 Extents Overflow 溢出树自指成环常常引发堆栈崩溃。请实现可嵌入的 C++20 HFS+ 只读解析验证库，完整支持主备卷头一致性核验及 Catalog/Extents/Attributes 三类特殊文件 B-Tree 遍历，拒绝任何乱序键与交叉分配。并发调用下零数据竞争与零越界，单核扫盘吞吐不低于每秒 380 兆字节。
