@@ -1,0 +1,1 @@
+楼宇自控网关解析 ASHRAE 135 BACnet/IP 二进制报文时，四字节 BVLC 头部八一开头标识与 Length 和实际 UDP 载荷脱节、BVLC-Function 对应控制字段缺失以及 NPDU 控制字节指示 DNET/SNET 存在却缺少两字节网络号和单字节 MAC 长度极易导致路由环路。请实现供自控引擎嵌入链接的 C++20 BACnet/IP 只读核验库，完整检验 Hop Count 边界、网络层消息类型扩展域以及可选 DADR/SADR 变长地址偏移。并发解析与半包截断边界测试下确保零越界访问并精确区分协议分层错误。
