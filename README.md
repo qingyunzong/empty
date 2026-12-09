@@ -1,0 +1,1 @@
+智能楼宇总线网关解析 KNXnet/IP（固定 6 字节头长度 0x06、协议版本 0x10/0x13）UDP/TCP 控制与隧道报文流时，总长字段小于 6 字节、cEMI（Common External Message Interface）附加信息长（Additional Info Length）越过父载荷边界、以及 HPAI 主机端点结构长度缺失或序列号与状态通道失配极易造成切片越界与状态撕裂。请交付可导入的 Go 任意边界流式 KNXnet/IP 与 cEMI 编解码校验包，涵盖发现、描述、隧道及安全帧头且支持零共享并发。畸形报文下零恐慌与零泄漏，单核每秒处理 85 万帧。
