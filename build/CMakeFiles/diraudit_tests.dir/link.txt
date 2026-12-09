@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wl,--dependency-file=CMakeFiles/diraudit_tests.dir/link.d CMakeFiles/diraudit_tests.dir/tests/test_diraudit.cpp.o -o diraudit_tests

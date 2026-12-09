@@ -1,0 +1,19 @@
+Start testing: Dec 09 08:46 CST
+----------------------------------------------------------
+1/1 Testing: diraudit_tests
+1/1 Test: diraudit_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49466--ps-9802fe1760/workspace/build/diraudit_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49466--ps-9802fe1760/workspace/build
+"diraudit_tests" start time: Dec 09 08:46 CST
+Output:
+----------------------------------------------------------
+730 checks, 0 failures
+<end of output>
+Test time =   0.12 sec
+----------------------------------------------------------
+Test Passed.
+"diraudit_tests" end time: Dec 09 08:46 CST
+"diraudit_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 09 08:46 CST
