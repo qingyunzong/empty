@@ -1,0 +1,1 @@
+固件安全审计网关静态扫描外设呈报的 USB 描述符簇（Device、Configuration、`wTotalLength`、Interface/Endpoint `bLength`/`bDescriptorType` 与 HID Report Tag）时，`bLength` 低于两字节或声明零值造成游标死循环、全部子描述符累加总长越出 `wTotalLength` 以及 HID 全局项推入弹出栈不平衡会引发崩溃。请交付可嵌入的 C++20 USB 与 HID 描述符流只读解析与核验库，精准检测总长闭合、标签合法及堆栈平衡。并发恶意输入下零未定义行为与零泄漏，单核校验吞吐不低于每秒 1000 兆字节。
