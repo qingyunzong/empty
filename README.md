@@ -1,0 +1,1 @@
+核心网转发面探针解析 MPLS LSP Ping（RFC 8029）UDP 回显请求与应答报文时，Version 偏离 1、Message Type 与 Reply Mode 越出规范取值范围、以及 Target FEC Stack TLV 内嵌子 TLV 声明长度溢出外层 TLV 尾界常引发越界截断。请构建可导入的 Go MPLS LSP Ping 编解码校验包，完整检验回显公共头、各型 FEC 子 TLV 对齐填充与边界闭合。多协程并发与恶意报文输入下零恐慌与零数据竞争，单核每秒解码 150 万条探测帧。
