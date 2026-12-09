@@ -1,0 +1,1 @@
+混合存储文件审计网桥在 TCP 半包字节流上解码 Apple Filing Protocol 数据流接口 DSI（16 字节大端固定头：`Flags` `0x00`/`0x01`、`Command`、`RequestID`、`ErrorCode/WriteOffset`、`TotalDataLength` 及 `Reserved`）流时，常见 `Flags` 非法或请求与应答命令方向错配、`WriteOffset` 大于 `TotalDataLength` 引发写偏位、以及 OpenSession/Tickle 帧携带多余载荷或畸形选项 TLV。请提供可导入 Go 网桥的流式编解码包，同时严校 DSI 头命令方向与 WriteOffset 边界及保障任意切分喂入完全等价、并发零数据竞争，单包上限 16 兆字节且单核吞吐不低于每秒 45 万帧。
