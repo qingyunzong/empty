@@ -1,0 +1,1 @@
+日志集中采集网关同步解包 RELP（Reliable Event Logging Protocol）指令报文帧与 Lumberjack v2（2W/2C/2D/2J 窗口确认与压缩负载帧）二进制传输流时，RELP 缺失空格分隔的事务编号与超大载荷长度声明、Lumberjack 压缩块长度跨越外帧尾界或声明极大 JSON 序列计数以及半包切分常令解析器内存耗尽。请开发可导入的 Go 任意切片流式 RELP 与 Lumberjack v2 编解码校验包，严控单帧大小上限、压缩膨胀比与多会话隔离。高并发畸形流输入下零恐慌与零泄漏，单核每秒解码 75 万帧。
