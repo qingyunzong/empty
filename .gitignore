@@ -1,0 +1,13 @@
+/build/
+/build-asan/
+/build-*/
+*.o
+*.a
+*.so
+*.dSYM/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+compile_commands.json

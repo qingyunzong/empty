@@ -1,0 +1,87 @@
+== [1/4] configure + build Release ==
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49460--ps-e5a48d4a91/workspace-2/build
+[ 16%] Built target boxstream
+[ 33%] Built target boxstream_example
+[ 50%] Built target boxstream_bench_reject
+[ 66%] Built target boxdump
+[ 83%] Built target boxstream_unit_tests
+[100%] Built target boxstream_random_regression
+== [2/4] ctest Release ==
+Test project /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49460--ps-e5a48d4a91/workspace-2/build
+    Start 1: boxstream_unit_tests
+1/5 Test #1: boxstream_unit_tests ....................   Passed    0.01 sec
+    Start 2: boxstream_random_malformed_regression
+2/5 Test #2: boxstream_random_malformed_regression ...   Passed    0.05 sec
+    Start 3: boxstream_reject_microbench
+3/5 Test #3: boxstream_reject_microbench .............   Passed    0.04 sec
+    Start 4: boxdump_fixture_smoke
+4/5 Test #4: boxdump_fixture_smoke ...................   Passed    0.00 sec
+    Start 5: boxstream_embed_example
+5/5 Test #5: boxstream_embed_example .................   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   0.11 sec
+== [3/4] configure + build ASan/UBSan ==
+-- boxstream: enabling ASan + UBSan
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49460--ps-e5a48d4a91/workspace-2/build-asan
+[ 16%] Built target boxstream
+[ 33%] Built target boxstream_random_regression
+[ 50%] Built target boxstream_unit_tests
+[ 66%] Built target boxdump
+[ 83%] Built target boxstream_bench_reject
+[100%] Built target boxstream_example
+== [4/4] ctest ASan/UBSan ==
+Test project /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49460--ps-e5a48d4a91/workspace-2/build-asan
+    Start 1: boxstream_unit_tests
+1/5 Test #1: boxstream_unit_tests ....................   Passed    0.21 sec
+    Start 2: boxstream_random_malformed_regression
+2/5 Test #2: boxstream_random_malformed_regression ...   Passed    3.13 sec
+    Start 3: boxstream_reject_microbench
+3/5 Test #3: boxstream_reject_microbench .............   Passed    2.21 sec
+    Start 4: boxdump_fixture_smoke
+4/5 Test #4: boxdump_fixture_smoke ...................   Passed    0.01 sec
+    Start 5: boxstream_embed_example
+5/5 Test #5: boxstream_embed_example .................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   5.57 sec
+== extended random regression (100k x2 seeds, ASan) ==
+random malformed nested regression
+  iterations : 100000 (seed 20261209)
+  completed  : 9556
+  rejected  : 90444
+  checks     : 528668, invariant failures: 0
+  wall time  : 14673.2 ms
+  parse time : avg 9440.0 ns, max 19047.853 us
+  error histogram:
+    truncated box header     12470
+    invalid box size         5880
+    integer overflow in length arithmetic 163
+    box declared extent exceeds parent boundary 68082
+    nesting depth limit exceeded 2414
+    box count limit exceeded 138
+    byte quota exceeded      1084
+    container extra header out of bounds 213
+random malformed nested regression
+  iterations : 100000 (seed 42)
+  completed  : 9306
+  rejected  : 90694
+  checks     : 527918, invariant failures: 0
+  wall time  : 12691.6 ms
+  parse time : avg 7776.3 ns, max 11680.581 us
+  error histogram:
+    truncated box header     12517
+    invalid box size         5947
+    integer overflow in length arithmetic 175
+    box declared extent exceeds parent boundary 68129
+    nesting depth limit exceeded 2479
+    box count limit exceeded 143
+    byte quota exceeded      1108
+    container extra header out of bounds 196
+ALL VERIFICATION STEPS PASSED
