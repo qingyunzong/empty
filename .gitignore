@@ -1,0 +1,10 @@
+/build/
+/build-tsan/
+/build-asan/
+/cmake-build-*/
+*.o
+*.obj
+*.log
+/ps-data/
+/ps-example-data/
+/.cache/
