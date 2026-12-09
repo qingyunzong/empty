@@ -1,0 +1,1 @@
+网络文件系统审计引擎解析 NetBIOS Direct TCP 四字节头后的 SMB2/3（0xFE534D42 与 0xFD534D42）复合与加密转型头时，六十四字节固定头内 NextCommand 偏移非八字节对齐或回指前移触发无限环路、StructureSize 字段违背命令专属固定基值以及变长 DataOffset/DataLength 超越当前命令子片边界均会导致审计旁路逃逸。请实现供文件网关嵌入调用的 C++20 SMB2/3 只读解析核验库，严格检验复合链总长闭合与 Sync/Async 标志位排他性。多线程并发与畸形残帧测试下确保零越界。
