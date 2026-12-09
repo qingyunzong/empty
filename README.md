@@ -1,0 +1,1 @@
+移动核心网归属代理网关解析 RFC 6275 IPv6 移动性头（Mobility Header）报文时，八字节倍数 Header Len 域违背八字节最小约束、MH Type 与十六比特反码校验和伪首部算错以及选项链内 Pad1/PadN 填充长度溢出会污染绑定缓存。请实现供代理网关嵌入调用的 C++20 MIPv6 只读解析核验库，精确检验 Binding Update/Ack 强制固定长度、Alternate Care-of Address 选项对齐与伪首部校验和完整性。多线程并发解析与恶意构造超长选项下确保零越界与精准拒收。
