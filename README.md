@@ -1,0 +1,1 @@
+多盘池离线检查器读取遭受撕裂写入的 ZFS 磁盘 L0–L3 VDEV 标签区时，损坏的 NVList 名称值对序列、`0x00bab10c` Uberblock 环槽或嵌套间接 `blkptr_t` DVA 偏移极易触发解包器栈耗尽与静默读出脏数据。请交付可嵌入的 C++20 只读解析库，按 ZFS 磁盘规范逐槽筛选最高有效事务组 `txg` 的 Uberblock、以 Fletcher-4 与 SHA-256 严格验证块指针及 MicroZAP/FatZAP 目录项并彻底拦截死循环引用与逻辑大小溢出。在地址和未定义行为消毒编译及结构变异 Fuzz 下零崩溃，单核吞吐不低于 450 MB/s 且额外堆分配不超过 6 MiB。
