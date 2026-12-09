@@ -1,0 +1,1 @@
+高频行情接收端解析 FIX Simple Binary Encoding（SBE）二进制流时，八字节固定消息头 blockLength 与 schemaId/version 错配、Repeating Group 四字节（或八字节）dimensions 头部内 blockLength 和 numInGroup 乘积整数溢出以及末尾 varData 长度前缀超越单条消息缓冲区边界会导致行情进程越界读。请实现供行情解码层嵌入调用的 C++20 SBE 只读解析核验库，严格检验多层嵌套 Group 与定长变长交错边界及截断残包。高并发解析与恶意溢出载荷下保证严格零越界。
