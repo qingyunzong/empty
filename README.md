@@ -1,0 +1,1 @@
+网关冗余与隧道旁路监听器解包 HSRP v2（TLV Type 1/2/3 分段、Group State 与 MD5 认证尾校验）与 Teredo（RFC 4380 UDP 载荷内含可选 Origin `0x0000` 及 Authentication `0x0001` 指示头叠加内嵌 IPv6 首部）二进制协议流时，TLV 长度归零导致自旋死循环以及 Teredo Origin/Auth 指示头计数与实际载荷不符极易引起越界读取。请构建可导入的 Go HSRP v2 与 Teredo 编解码校验包，严密验证 TLV 与内嵌长度链。高并发畸形输入下零崩溃与零竞争，单核每秒解码 110 万帧。
