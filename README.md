@@ -1,0 +1,1 @@
+广域网单向时延探针解码 RFC 4656 OWAMP-Control TCP 会话请求与 OWAMP-Test UDP 探测报文时，Request-Session 消息内混淆的 Conf-Sender/Conf-Receiver 标志、未认证与加密测试帧最短字节长度违例以及 NTP 时间戳分数部分或 Error Estimate 乘数异常会导致时延统计漂移。请提供可导入 Go 测量工程复用的 OWAMP 编解码校验实现，完整处理 Fetch-Session 范围槽位、测试包序列号及往返二进制字节一致。任意字节分片拆分与多协程并发复用下保证安全拒收畸形报文。
