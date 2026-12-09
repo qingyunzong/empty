@@ -1,0 +1,1 @@
+分布式认证旁路审计节点解析 RFC 4120 Kerberos v5 ASN.1 DER 票据与 AP-REQ/KRB-ERROR 帧时，外层 Application 标签号与内部 msg-type 字段矛盾、Context-Specific 显式编号标签跳号乱序以及 PrincipalName 序列或 GeneralizedTime 字符串格式畸形会绕过审计校验。请实现供认证中间件嵌入调用的 C++20 Kerberos v5 只读核验库，精确检验 pvno 固定五、强制显式字段闭合与严格 DER 规范编码约束。并发解析及任意截断残帧下确保安全边界无越界并精确拒收畸形 DER。
