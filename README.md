@@ -1,0 +1,1 @@
+自动驾驶域控制器网关在字节流上解析 FlexRay（ISO 17458）5 字节帧头（Reserved/PPI/NFI/Sync/Startup、11 位 Frame ID、7 位 Payload Length、11 位 Header CRC、6 位 Cycle Count）与 24 位尾部 CRC 帧时，Header CRC 与物理负载双倍字长冲突、启动同步帧标志组合非法及跨分片粘连易引发帧同步丢失。请提供可导入 Go 网关的流式编解码包，确保逐字节等价、往返一致、并发零竞争且单核每秒处理 50 万帧以上。
