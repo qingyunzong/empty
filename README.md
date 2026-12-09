@@ -1,0 +1,1 @@
+核心边界路由器旁路监听 RPKI-RTR（RFC 6810 与 RFC 8210）v0/v1/v2 二进制缓存同步流时，版本号协商回退越界、IPv4/IPv6 Prefix PDU 宣称的最大前缀长度小于前缀长度或超出 32/128 比特上限、Error Report 嵌套原始出错 PDU 引发无限递归，以及 Cache Reset 与 Serial Notify 序列号状态错乱极易破坏路由源表一致性。请实现可导入的 Go 任意切分流式 RPKI-RTR 状态机编解码与 ROA/RouterKey 校验包，支持 RFC 1982 序列对比与缓冲复用。配合竞态扫描与变异样本测试零恐慌，单核每秒解码 90 万条前缀记录。
