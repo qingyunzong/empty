@@ -1,0 +1,1 @@
+二层生成树协议守护进程解包 IEEE 802.1D/1w/1s（STP/RSTP/MSTP）BPDU 帧时，Protocol Identifier 非零、BPDU Type（零、二、零x八零）与对应最小固定载荷（三十五或三十六字节）脱节以及 MSTP Version 3 Length 与六十字节一组的 CIST/MSTI 配置记录列表不闭合会引发环网震荡。请实现供交换机守护进程嵌入调用的 C++20 RSTP/MSTP 只读解析核验库，精确检验 Message Age/Max Age 定时边界、端口角色标志位与配置摘要区间。多线程并发解析与残帧测试下确保严格零越界。
