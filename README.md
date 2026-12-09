@@ -1,0 +1,1 @@
+数据库物理备库一致性巡检引擎剖析 PostgreSQL 16 数据页与 XLOG 日志段时，恶意偏移的行指针数组 `ItemIdData`、`pd_lower`/`pd_upper` 倒置、超长 TOAST 外部指针以及跨页面续写中断的 `XLogRecord`（含 `XLP_FIRST_IS_CONTRECORD` 与 CRC32C）常触发解码越界崩溃。请实现可嵌入的 C++20 只读解析库，精确校验数据页 16 位页校验和与变长空值位图记录解码，并支持任意字节切片流式解析 XLOG 记录头、全页映像及跨段续传边界。在 ASan/UBSan 与变异测试下零告警，单核日志流解析吞吐不低于 600 MB/s。
