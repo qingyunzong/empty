@@ -1,0 +1,1 @@
+高频撮合消息总线接入外部 FIX SBE（Simple Binary Encoding）二进制市场数据时，MessageHeader 声明的 rootBlockLength 小于模板必需长度、嵌套 repeating group 的 blockLength 与 numInGroup 乘积溢出、以及末尾 varData 可变字节区越出缓冲边界易诱发内存越界踩踏。请交付可嵌入的 C++20 FIX SBE 报文只读解析与结构核验库，精准检测模板头、重复组步长及变长域边界一致。并发恶意报文输入下零未定义行为与零泄漏，单核校验吞吐不低于每秒 1200 兆字节。
