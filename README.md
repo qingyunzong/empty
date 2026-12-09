@@ -1,0 +1,1 @@
+园区网冗余网关控制面解码 Cisco HSRP v2（Version 2 TLV 格式）UDP 组播控制报文时，两字节 Type-Length TLV 头部的 Length 为零或与定长 Group State TLV（四十字节）和 Text/MD5 Authentication TLV 规范不符、IP Version 四/六标识符错配以及 Group State 内部 HelloTime/HoldTime 无效大小关系会导致主备双活震荡。请提供可导入 Go 网关工程的 HSRP v2 编解码校验实现，严格校验全部 TLV 链长度闭环及往返编码字节等价。任意分片输入与并发调用下精准拒收越界报文。
