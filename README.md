@@ -1,0 +1,1 @@
+工业控制总线网关解析 EtherNet/IP（ENIP 二十四字节封装头及 Common Packet Format CPF 项列表）TCP/UDP 二进制流时，长度字段超越 65511 字节协议上限、CPF 项数 `Item Count` 与内部各 Type ID 变长数据项实际累加长度不闭合、以及 SendRRData/SendUnitData 接口句柄与超时参数错位易引发内存越界与状态污染。请交付可嵌入的 C++20 ENIP 与 CPF 帧流只读解析与核验库，精准核查封装头边界、地址数据项闭合与校验完整性。并发恶意字节流输入下零未定义行为与零泄漏，单核校验吞吐不低于每秒 900 兆字节。
