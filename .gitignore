@@ -1,0 +1,5 @@
+/build/
+/build-*/
+/install-test/
+*.o
+*.a
