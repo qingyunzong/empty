@@ -1,0 +1,1 @@
+虚拟Overlay 控制面解析 RFC 9300 LISP Map-Request/Map-Reply 二进制报文时，固定四位 Type 与多比特标记后的 Record Count/IRC 计数字段放大溢出、AFI 地址族与后续可变长 EID-Prefix/RLOC 实体脱节以及 Map-Reply 末尾校验位截断常引发映射解析崩溃。请提供可导入 Go 控制面工程的 LISP 报文编解码校验实现，完整处理 IPv4/IPv6/LCAF 地址族长度边界、掩码合法范围与往返字节对齐。连续粘包半包拆分及多协程并发复用下稳定拒收越界畸形包。
