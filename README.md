@@ -1,0 +1,1 @@
+网络准入边界认证器解析 802.1X EAPOL 封装（Version 1/2/3）及内嵌 EAP（RFC 3748）扩展认证二进制帧时，外层 EAPOL Packet Body Length 与内层 EAP Length 自相矛盾、Key Descriptor 变长 Key Data 越过外层负载边界，以及 EAP Request/Response 的 Expanded Type 厂商扩展字段截断极易导致鉴权越界与状态撕裂。请实现可导入的 Go 零共享状态 EAPOL 与 EAP 编解码校验包，完整验证每类扩展认证代码、标识单调与扩展长度约束。配合竞态测试与结构变异 fuzz 零崩溃，单核每秒完成 80 万帧编解码。
