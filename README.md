@@ -1,0 +1,1 @@
+边界路由器源验证客户端解析 RFC 8210 RPKI-to-Router（RTR）TCP 二进制协议流时，八字节固定头内 Version（零或一）与 PDU Type 对应的法定定长（如 IPv4 Prefix 二十字节、IPv6 Prefix 三十二字节、Error Report 变长嵌套）背离规范、Prefix/Max Length 与标志字节违例以及 Error Report 双重嵌入式诊断长度越界均会中断路由源验证同步。请提供可导入 Go 路由控制面的 RTR 编解码校验实现，完整处理全部 PDU 类型及往返编码字节一致。粘包切片及并发调用下稳定拦截异常包。
