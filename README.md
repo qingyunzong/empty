@@ -1,0 +1,1 @@
+流量缓存负载均衡器旁路解码 WCCP v2（Web Cache Communication Protocol 二进制组件包）UDP 信令流时，外层四字节长度与下辖组件列表实际字节总和脱节、Router Identity Info 与 Hash/Mask Assignment 组件内嵌列表计数越界、以及缺失必选 Security Info 组件引发未鉴权视图注入会导致缓存路由错乱。请构建可导入的 Go WCCP v2 信令编解码校验包，完整验证版本号、组件类型边界及路由桶分配掩码闭合。多协程并发与恶意分片输入下零恐慌与零数据竞争，单核每秒解码 150 万帧。
