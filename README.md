@@ -1,0 +1,1 @@
+骨干网链路状态路由守护进程解包 ISO 10589 IS-IS 控制报文时，八字节公共头内 Intradomain Routing Protocol Discriminator（零x八三）、Header Length 与 PDU Type 对应固定首部基长不符、十六比特 PDU Length 越界，以及后续成串一字节 Type 加一字节 Length 变长 TLV 链与 Fletcher 十六比特校验和不闭合极易触发死循环与路由劫持。请实现可导入 Go 工程复用的 IS-IS 编解码校验库，精确核对校验和与往返二进制字节一致。
