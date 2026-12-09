@@ -1,0 +1,1 @@
+多路径传输网关解包携带 RFC 8684 MPTCP Option Kind 30 的 TCP 选项缓冲区时，外层四十分钟上限 TCP Option 长度与内部四比特 Subtype（MP_CAPABLE、MP_JOIN、DSS 等）专属长度不匹配、DSS 序列号四字节/八字节长度标志与校验和存在位组合冲突以及 MP_CAPABLE Version 字段非一均会导致子流状态机错乱。请实现供传输引擎嵌入链接的 C++20 MPTCP 只读解析核验库，精确检验各子类型字段长度闭合与对齐填充。高并发解析与恶意构造超长选项链下确保严格零越界。
