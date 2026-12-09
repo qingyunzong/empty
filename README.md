@@ -1,0 +1,1 @@
+移动安全合规审计引擎拆解外部提取的 Apple Binary Property List（`bplist00` 八字节魔数与文件尾 32 字节 Trailer）二进制配置档案时，面对 Trailer 中 offsetIntSize/objectRefSize 非法位宽、偏移表条目彼此重叠或指向 8 字节头内侧、以及 Array/Dict/Set 容器对象编号相互回指成环引发无限递归。请提供可嵌入调用的 C++20 只读解析核验库，确保完整拦截交叉别名与引用环路、并发解析零越界零泄露，工作内存不超过 16 兆字节且单核校验五百万对象耗时低于 30 毫秒。
