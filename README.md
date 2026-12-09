@@ -1,0 +1,1 @@
+跨平台文件审查闸机解包外部投递的 AppleSingle/AppleDouble（`0x00051600`/`0x00051607` 二十六字节大端头及十二字节 Entry 列表）与 MacBinary II/III（128 字节固定头与 CRC-16/XMODEM）封装文件时，常遇多 Entry 描述符物理偏移区间相互交叉重叠、FinderInfo 或 ResourceFork 跨出容器末尾，以及 MacBinary 数据/资源分叉 128 字节块对齐边界计算回绕。请提供可嵌入调用的 C++20 只读解析核验库，确保零越界并发校验，工作内存上限 8 兆字节且单核吞吐不低于每秒 35 万份封装。
