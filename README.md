@@ -1,0 +1,1 @@
+遗留档案查毒引擎扫描外部上传的经典 Macintosh Resource Fork（十六字节大端头部及 ResourceData/ResourceMap 双分区）二进制结构时，常见头部 DataOffset/MapOffset 越过文件尾或两大区物理区间相互重叠、Map 内部 TypeList 偏移减去 2 回指头部前、同一类型记录列表偏移越界以及 NameList Pascal 长度截断。请提供可嵌入调用的 C++20 只读解析核验库，确保阻断所有区段别名重叠与算术下溢、高并发零泄露，工作内存不超 12 兆字节且单核校验速率不低于 550 MB/s。
