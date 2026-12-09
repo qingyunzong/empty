@@ -1,0 +1,1 @@
+网管事件收集网关流式解码 SNMPv2c（RFC 3416 BER 编码 Message 版本 1、团体字 OctetString 与 GetRequest/GetBulkRequest/Trapv2 PDU）UDP 帧时，非最小长格式 BER 长度、PDU 请求序号或错误索引越界以及 VarBindList 空绑定列表与深层嵌套序列常引发越界读取恐慌。请构建可导入的 Go SNMPv2c BER 编解码校验包，完整验证定长 DER/BER 编码边界、non-repeaters 计数与绑定列表闭合。多协程并发与恶意帧输入下零恐慌与零数据竞争，单核每秒解码 90 万条报文。
