@@ -1,0 +1,1 @@
+证书吊销在线校验网关解码 OCSP（RFC 6960）ASN.1 DER 请求与 BasicOCSPResponse 字节流时，非最小长度 DER 编码与非 0x00/0xFF 布尔字节绕过签名哈希绑定、OCSPResponseStatus 与 responseBytes 条件域脱节及 CertID 摘要长度与声明哈希算法不匹配会导致错误吊销信任。请构建可导入的 Go OCSP DER 编解码校验包，完整验证严谨 DER 规范与请求响应域闭合。多协程并发与恶意报文输入下零恐慌与零数据竞争，单核每秒解码 70 万条报文。
