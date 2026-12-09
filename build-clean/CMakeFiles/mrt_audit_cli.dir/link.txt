@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/mrt_audit_cli.dir/link.d CMakeFiles/mrt_audit_cli.dir/src/mrt_audit_cli.cpp.o -o mrt_audit_cli

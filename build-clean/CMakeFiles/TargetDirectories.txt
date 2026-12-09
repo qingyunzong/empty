@@ -1,0 +1,8 @@
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/mrt_audit_cli.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/test_mrt_audit.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/bench_throughput.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/fuzz_stress.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/embed_example.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build-clean/CMakeFiles/rebuild_cache.dir

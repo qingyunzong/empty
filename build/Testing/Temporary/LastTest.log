@@ -1,0 +1,72 @@
+Start testing: Dec 09 17:37 CST
+----------------------------------------------------------
+1/2 Testing: unit
+1/2 Test: unit
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build/test_mrt_audit"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build
+"unit" start time: Dec 09 17:37 CST
+Output:
+----------------------------------------------------------
+ok   valid peer table + RIB entry: entries=1 attrs=1
+ok   empty buffer is valid: entries=0 attrs=0
+ok   common header truncated -> CommonHeaderTruncated @offset=0
+ok   record length out of bounds -> RecordLengthOutOfBounds @offset=0
+ok   TDv2 ET missing microsecond field -> ExtendedTimestampMissing @offset=0
+ok   BGP4MP_ET missing microsecond field -> ExtendedTimestampMissing @offset=0
+ok   ET present but RIB sequence truncated -> RibEntryTruncated @offset=0
+ok   peer index out of bounds -> PeerIndexOutOfBounds @offset=31
+ok   rib without peer table -> PeerIndexOutOfBounds @offset=0
+ok   attribute length overflows record -> PathAttributeLengthOverflow @offset=31
+ok   inner TLV truncated -> PathAttributeLengthOverflow @offset=31
+ok   attribute block stray byte truncated -> PathAttributeTruncated @offset=31
+ok   peer type reserved bits -> PeerTypeReservedBits @offset=0
+ok   peer BGP ID/address truncated -> PeerAddressTruncated @offset=0
+ok   peer table trailing bytes -> PeerTableTrailingBytes @offset=0
+ok   ipv4 prefix too long -> RibPrefixInvalid @offset=31
+ok   rib record not closed / truncated attr -> PathAttributeLengthOverflow @offset=31
+ok   malformed origin value -> AttributeContentMalformed @offset=31
+ok   deep-check opt-out accepts closed TLV
+ok   unknown subtype allowed by default: entries=0 attrs=0
+ok   strict unknown subtype rejected
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   RFC8050 subtype matrix: entries=1 attrs=1
+ok   ipv6 peer + ipv6 rib entry: entries=1 attrs=1
+ok   ipv6 peer address truncated -> PeerAddressTruncated @offset=0
+
+35 checks, 0 failures
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"unit" end time: Dec 09 17:37 CST
+"unit" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/2 Testing: fuzz_stress
+2/2 Test: fuzz_stress
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build/fuzz_stress"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-75344/workspace/build
+"fuzz_stress" start time: Dec 09 17:37 CST
+Output:
+----------------------------------------------------------
+ok   concurrent shared-buffer validation (8 threads)
+ok   randomized fuzz: 8 threads x 20000 blobs, no crash/UB
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"fuzz_stress" end time: Dec 09 17:37 CST
+"fuzz_stress" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 09 17:37 CST
