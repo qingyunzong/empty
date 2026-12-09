@@ -1,0 +1,1 @@
+运营商以太网 OAM 探针引擎解包 IEEE 802.1ag CFM（CCM、LBM 与 LTM）二进制 PDU 时，First TLV Offset 小于或超出对应 OpCode 固定净荷偏移、缺失 0x00 End TLV 结束标记以及 Sender ID 与组织自定义 TLV 声明长度溢出物理尾界会造成帧解析失步。请构建可导入的 Go CFM OAM 编解码校验包，完整验证操作码偏移闭合与全链路 TLV 完整性。多协程并发与恶意分片输入下零恐慌与零数据竞争，单核每秒解码 150 万帧。
