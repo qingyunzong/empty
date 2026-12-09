@@ -1,0 +1,1 @@
+内网文件网关前置审计引擎在 TCP 分片流上旁路解码 RFC 1002 NetBIOS Session Service 二进制报文（4 字节定长头：Type、第 2 字节低位 `E` 长度扩展比特及十六位大端长度）时，面临保留标志位 `Flags != 0x00/0x01` 非法置位、Session Request 中 32 字节编码 NetBIOS 名称与压缩指针循环指回、`Positive/Negative Retarget` 帧携带非零额外字节等畸形。请提供可导入 Go 引擎的流式编解码包，确保逐字节切分等价、并发零竞争且单核吞吐不低于每秒 50 万帧。
