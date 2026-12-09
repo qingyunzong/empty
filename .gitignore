@@ -1,0 +1,7 @@
+/build/
+/build-asan/
+/build-release/
+*.o
+*.a
+itss_test_fixture.chm
+*.tmp
