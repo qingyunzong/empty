@@ -1,0 +1,1 @@
+云网端到端时延探针解码 RFC 5357 TWAMP-Control TCP 协商消息与 TWAMP-Test UDP 双向探测包时，未经授权的 Mode 标志组合、未经填充到十四字节对齐边界的未认证/认证测试帧以及 Error Estimate 八字节 NTP/PTP 乘数零值会干扰丢包测算。请提供可导入 Go 探针工程的 TWAMP 编解码校验实现，完整校验 Server-Greeting、Request-TW-Session 与反射探测包序列号和时间戳边界。跨分片重组与多会话并发复用场景下保证二进制往返完全对齐。
