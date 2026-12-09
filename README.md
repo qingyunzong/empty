@@ -1,0 +1,1 @@
+二层交换机 VLAN 动态注册守护进程解码 IEEE 802.1ak MVRP 协议数据单元时，三元组事件矢量 VectorHeader 内 LeaveAllEvent、十三个比特 NumberOfValues 与按 ceil(NumberOfValues/3) 压缩编码的单字节三事件槽位算术越界，以及缺失双零x零零 EndMark 结束标志极易引起环路越界与状态机崩溃。请实现供守护进程链接复用的 C++20 MVRP 只读解析核验库，严格核对属性长度、压缩事件界限与多列表闭环。
