@@ -1,0 +1,1 @@
+广电媒资审计后台读取第三方提交的 SMPTE 377M MXF（`0x06 0x0E 0x2B 0x34` 十六字节 SMPTE UL 键、BER 长短长度及 Partition Pack/RIP 随机索引包）容器时，面对 BER 超过 8 字节的恶意移位溢出、`ThisPartition`/`PreviousPartition`/`FooterPartition` 链表偏移指回自身成环，以及文件尾 RIP 长度与声明不符。请提供可嵌入调用的 C++20 只读解析核验库，同时确保 KLV 变长编码边界严密防护及全分区双链回溯闭环校验，并发安全零泄露，常驻内存不超 16 兆字节且单核速率不低于 650 MB/s。
