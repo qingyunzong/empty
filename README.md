@@ -1,0 +1,1 @@
+存储网络审计网关在字节流通道上旁路解析 ATA over Ethernet（AoE 协议，二十四字节基础头部及 Command 切换的 ATA Issue / Query Config / Set MAC Mask / Reserve 子头）报文时，常遇版本号非 1、`Command` 与实际载荷子头不匹配、ATA SectorCount 乘以 512 导致载荷溢出帧尾以及 Config 字符串长度超过 `1024` 限制。请提供可导入 Go 网关的流式编解码包，确保逐字节切分输入与整包等价、并发无数据竞争，单帧工作内存不超 4 兆字节且单核解码不低于每秒 50 万帧。
