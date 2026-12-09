@@ -1,0 +1,1 @@
+二层邻接感知模块解包 Cisco Discovery Protocol（CDP）帧时，四字节固定头部（Version、TTL 与十六比特反码网际校验和）对奇数字节结尾补齐规则处理失误、TLV 十六比特 Length 低于四字节触发死循环以及 Addresses TLV 内嵌地址计数与协议长度子项求和超越载荷边界会导致拓扑错乱。请实现供感知引擎嵌入链接的 C++20 CDP 只读解析核验库，精确校验校验和算法与 Device-ID/Platform/VLAN/Capabilities 变长边界。多线程并发及残帧测试下保证零越界。
