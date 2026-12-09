@@ -1,0 +1,1 @@
+流量录放分析内核读写 PCAPNG 二进制块流时，Block Type 头部与紧随四字节 Block Total Length 小于十二字节基值或非四字节对齐、头尾两个 Block Total Length 数值不对称、SHB 零x零A零D零D零A 跨字节序魔数（零x一A二B三C四D 反转检测）误判以及增强数据包选项中 opt_endofopt 缺失或长度溢出会损坏索引。请提供可导入 Go 分析框架的 PCAPNG 编解码校验实现，严格核对大小端自适应及往返字节完全一致。任意分片读取下稳定拒收越界块。
