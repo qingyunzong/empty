@@ -1,0 +1,1 @@
+高性能反向代理网关解码 FastCGI 1.0（8 字节定长记录头，含 FCGI_BEGIN_REQUEST、FCGI_PARAMS、FCGI_DATA、FCGI_ABORT_REQUEST 与 FCGI_END_REQUEST）多路复用流时，参数流中的 1 字节或 4 字节（最高比特置 1）混合变长 Name-Value 长度声明突破父记录物理边界、缺失或错位的 paddingLength 跳过字节数，以及跨多个 FCGI_PARAMS 记录切分的半个名值对极易触发越界崩溃。请交付可导入的 Go 任意字节分片流式 FastCGI 编解码包，支持单连接并发多 RequestID 重组与缓冲复用。极端异常输入下零恐慌与零数据竞争，单核每秒处理 95 万条记录。
