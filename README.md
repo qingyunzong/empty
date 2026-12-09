@@ -1,0 +1,1 @@
+键值存储巡检器打开部分损坏的 BlockBased SSTable（48 字节 Footer 魔数 0xdb4775248b80fb57）文件时，Footer 指向重叠的 Metaindex/Index BlockHandle、DataBlock 尾部 Masked CRC32C 校验伪造、Varint64 声明共享/非共享键长度整数溢出，以及 Restart Point 偏移数组倒序越界常引发死循环与堆溢出。请实现供巡检器链接调用的 C++20 SSTable 只读核验库，在单表缓存严格封顶、有序键单调性不变量校验及多线程并发读压测下经 ASAN 验证零越界与畸形块毫秒级快拒。
