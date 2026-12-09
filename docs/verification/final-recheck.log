@@ -1,0 +1,21 @@
+== Final recheck after FdGuard hardening ==
+2026-12-09T02:12:30Z
+## Release CTest
+Test project /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49472--ps-8375135b79/workspace/build-release
+    Start 1: wal_unit
+1/3 Test #1: wal_unit .........................   Passed    0.07 sec
+    Start 2: wal_stress_smoke
+2/3 Test #2: wal_stress_smoke .................   Passed    0.76 sec
+    Start 3: wal_crash
+3/3 Test #3: wal_crash ........................   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 3
+
+Total Test time (real) =   0.86 sec
+## TSAN wal_tests
+concurrent recovery: records=2000 batches=273 cross_segment_batches=3 max_batch=8 avg_merge_ns=68537
+
+All WAL kernel tests passed
+## TSAN wal_crash_test
+crash recovery report: segments=6 complete=2 cross=2 discarded_orphans=1 recovered_records=3
+All hard-crash recovery checks passed

@@ -1,0 +1,12 @@
+WAL load stress: data=/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49472--ps-8375135b79/run-1/gsb-single-21o5rtry/tmp/gsb-verify/full-final-data quick=0 burst_threads=16 phase_ms=700 cycles=3
+PHASE single             threads= 1 ops=  272407 throughput=    226737/s latency_ns min/p50/p95/p99/max=2496/3802/6339/10967/829767 mean=4341.9
+RECOVERY directory=/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49472--ps-8375135b79/run-1/gsb-single-21o5rtry/tmp/gsb-verify/full-final-data/single-concurrency batches=272407 records=272407 cross_segment_batches=203
+STATS single batches=272407 immediate=272407 adaptive=0 deadline=0 avg_merge_ns=61 current_wait_ns=0
+PHASE light-1            threads= 1 ops=  152908 throughput=    218372/s latency_ns min/p50/p95/p99/max=3278/3895/6391/12533/1009484 mean=4514.7
+PHASE burst-1            threads=16 ops=  208708 throughput=    297853/s latency_ns min/p50/p95/p99/max=9718/47066/86944/183947/2409578 mean=53564.6
+PHASE light-2            threads= 1 ops=  136495 throughput=    194941/s latency_ns min/p50/p95/p99/max=3428/4254/7459/13607/904362 mean=5059.3
+PHASE burst-2            threads=16 ops=  183771 throughput=    261782/s latency_ns min/p50/p95/p99/max=12972/52242/104073/199179/1235243 mean=60760.9
+PHASE light-3            threads= 1 ops=  162379 throughput=    231914/s latency_ns min/p50/p95/p99/max=2991/3680/5664/10663/927198 mean=4256.5
+PHASE burst-3            threads=16 ops=  263675 throughput=    376094/s latency_ns min/p50/p95/p99/max=7955/38874/61592/118950/1237389 mean=42407.8
+RECOVERY directory=/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261209/uid-49472--ps-8375135b79/run-1/gsb-single-21o5rtry/tmp/gsb-verify/full-final-data/load-mutation batches=493077 records=1107936 cross_segment_batches=589
+STATS mutation submissions=1107936 batches=493077 records=1107936 immediate=483933 adaptive=8314 deadline=830 early_catch=8314 max_batch=16 avg_merge_ns=300 current_wait_ns=13650 smoothed_fill=0.412
