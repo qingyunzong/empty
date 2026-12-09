@@ -1,0 +1,1 @@
+时间敏感网络（TSN）桥接守护进程解析 IEEE 802.1Qat MSRP MRPDU 报文时，协议版本号与 AttributeType 固定长度（Talker Advertise 二十五字节等）脱节、VectorHeader 三比特与十三比特 NumberOfValues 计数与后续 ThreePackedEvents 和 FourPackedEvents 打包字节向上取整公式算错以及末尾零x零零零零 EndMark 越界会污染带宽预留表。请实现供桥接服务嵌入链接的 C++20 MSRP 只读解析核验库，精确验证各属性长度、保留字节清零及截断边界。多线程并发解析下保证零越界。
