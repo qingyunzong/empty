@@ -1,0 +1,2 @@
+add_executable(mdverify_bench bench_bitmap.cpp)
+target_link_libraries(mdverify_bench PRIVATE mdverify_hardened)
