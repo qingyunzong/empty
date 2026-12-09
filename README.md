@@ -1,0 +1,1 @@
+高速存储网络卸载代理检查 RFC 5044 iWARP MPA FPDU 分帧及 DDP Direct Data Placement 段头时，双字节 ULPDU Length 与四字节对齐填充字节数及末尾四字节 CRC32C 校验和脱节、每隔五百一十二字节插入的四字节 TCP 序列号 Marker 未剥离以及 Tagged/Untagged DDP 标志位冲突极易引发 RDMA 越界读。请实现供存储卸载引擎嵌入调用的 C++20 iWARP 只读核验库，严格检验非零填充脏数据、DDP STag/Queue 边界与截断残帧。多线程并发解析下保证严格零内存越界且错误定位精准。
