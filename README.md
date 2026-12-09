@@ -1,0 +1,1 @@
+骨干网 OAM 检测引擎解析 RFC 8029 MPLS LSP Ping 回显请求/应答 UDP 帧时，三十二字节固定头部版本号与 Reply Mode 枚举越界、Target FEC Stack 复合 TLV 内嵌子 TLV 四字节对齐补齐残差及 Downstream Detailed Mapping 变长标签栈计数膨胀常导致解析崩溃。请实现供检测引擎嵌入调用的 C++20 LSP Ping 只读核验库，严格校验内外双层 TLV 长度闭环、四字节填充清零及非法返回码组合。多线程并发解析与半包截断输入下保证严格零越界。
