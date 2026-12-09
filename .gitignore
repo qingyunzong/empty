@@ -1,0 +1,7 @@
+/build/
+/build-*/
+/ringlog-example-data/
+*.o
+*.a
+*.so
+*.dSYM/
