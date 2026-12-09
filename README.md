@@ -1,0 +1,1 @@
+数字音频工程审查工具解析外部上传的 FastTracker II XM（`Extended Module: ` 十七字节签名、HeaderSize 与乐器包络点表）与 Amiga 8SVX（`FORM`/`8SVX` 奇偶对齐音频容器）工程文件时，常遇 Pattern 打包行字节越过声明 packed_size 末尾、乐器 `num_samples` 溢出引发采样头越界、音量包络点数超过 `12` 且循环点颠倒，以及 8SVX VHDR 与 BODY 区段边界错位。请提供可嵌入调用的 C++20 只读解析核验库，同时实现双格式头与乐器包络结构严格合规校对及全部打包 Pattern 与采样载体零越界边界验证，并发零泄露，工作内存不超 12 兆字节且单核吞吐不低于每秒 30 万份工程。
