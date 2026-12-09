@@ -1,0 +1,1 @@
+跨平台存储恢复工具挂载损坏的 HFS+（Signature 0x482b/0x4858）磁盘映像时，Volume Header 与备用头分配块数背离、Catalog 与 Extents Overflow B-Tree 节点链表（fLink/bLink）形成环路、节点尾部记录偏移表非单调以及不同 Fork 的 8-Extent 描述符相互重叠极易导致死循环与越界读。请提供可导入 Go 工程复用的 HFS+ 只读核验库，严格限制每棵 B-Tree 遍历深度与步数上限、工作内存不超过 24 MiB，在 `-race` 多协程并发与畸形 B-Tree 压测下准确阻断环路与重叠区段。
