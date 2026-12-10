@@ -1,0 +1,1 @@
+统一身份认证代理在解码 RFC 2743/4178 GSS-API 与 SPNEGO NegTokenInit/NegTokenResp ASN.1 字节流时，`[APPLICATION 0]` 外层总长与 OID 机制列表不闭合、OID 首字节或 VLQ 子标识编码溢出、以及 `mechToken` 八位字节串越出上下文边界，常引发认证服务崩溃。请交付可导入的 Go GSS-API/SPNEGO 令牌流式编解码校验包，确保并发安全与畸形输入零恐慌，单核每秒处理 65 万条以上令牌。
