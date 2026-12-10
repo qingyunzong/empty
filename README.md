@@ -1,0 +1,1 @@
+IPv6 边缘接入守护进程解析 RFC 4861 邻居发现协议（RS/RA/NS/NA/Redirect）报文及链式 Options 时，Option Length 字段为 0 导致偏移停滞死循环、8 字节倍乘总长超出报文末尾、以及 Prefix Information/RDNSS 选项子长度与类型约束冲突，常引发节点崩溃。请交付可嵌入的 C++20 NDP 报文与选项链流式编解码校验库，确保逐字节等价与零越界，单核每秒处理 75 万条以上报文。
