@@ -1,0 +1,1 @@
+异构数据订阅引擎解析 MySQL Binlog v4 二进制事件流时，19 字节通用头 `event_size < 19` 或与 `next_position` 冲突、Format_description_event 的 post-header 长度表越界、Table_map_event 列元数据长度不闭合，以及 Write/Update/Delete_rows_event 空值位图与长度不匹配或 CRC-32 校验失败，常触发切片越界与同步中断。请交付可导入的 Go MySQL Binlog 事件流式解析与 CRC 校验包，支持任意字节切分投喂。要求 `-race` 与畸形流压测零恐慌，单核每秒解析 45 万个以上事件。
