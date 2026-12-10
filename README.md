@@ -1,0 +1,1 @@
+内存数据库代理层解析 RESP3 字节流时，Bulk/Verbatim/Blob Error 长度出现非法负值或缺失尾随 `\r\n`、Streaming String（`$?`）块间零长度提前终止或未闭合、Map/Set/Push 多层嵌套深度失控以及 BigNumber/Double 混入 `inf`/`nan` 非法字符，常引发解析器死锁与内存溢出。请交付可嵌入的 C++20 RESP3 增量流式编解码库，严格校验全部 14 种数据类型、嵌套深度上限与逐字节到达状态。要求 ASAN/UBSAN 零错误且工作内存不超过 64 KiB，单核每秒解析 60 万条以上帧。
