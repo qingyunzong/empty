@@ -1,0 +1,1 @@
+/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/psdb_scan.dir/link.d CMakeFiles/psdb_scan.dir/tools/scan.cpp.o -o psdb_scan  libpsdb.a

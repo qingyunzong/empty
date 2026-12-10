@@ -1,0 +1,2 @@
+/usr/bin/ar qc libpsdb.a CMakeFiles/psdb.dir/src/bytes.cpp.o CMakeFiles/psdb.dir/src/crc32c.cpp.o CMakeFiles/psdb.dir/src/page.cpp.o CMakeFiles/psdb.dir/src/fsp.cpp.o CMakeFiles/psdb.dir/src/inode.cpp.o CMakeFiles/psdb.dir/src/record.cpp.o CMakeFiles/psdb.dir/src/index_page.cpp.o CMakeFiles/psdb.dir/src/tablespace.cpp.o CMakeFiles/psdb.dir/src/scanner.cpp.o
+/usr/bin/ranlib libpsdb.a
