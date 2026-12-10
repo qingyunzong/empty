@@ -1,0 +1,1 @@
+数据湖接入网关流式校验 Apache Avro Object Container File（`Obj\x01` 魔数）字节流时，文件头 Map 元数据 ZigZag 计数负值或溢出、16 字节 Sync Marker 与每个 Data Block 末尾同步标记不匹配、以及 Block 字节长度突破安全上限，常导致读取错位与越界。请交付可嵌入的 C++20 Avro OCF 容器与块定界流式校验库，确保工作内存不超过 64 KiB，单核每秒校验 60 万个以上数据块。
