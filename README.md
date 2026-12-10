@@ -1,0 +1,1 @@
+城域传送网故障检测探针解析 ITU-T Y.1731 / G.8113.1 MPLS-TP OAM（CCM/LBM/LTM/DMM）二进制 PDU 时，4 字节公共头中 `First TLV Offset` 指向固定头内部或越出总长、End TLV（`0x00`）缺失导致链式遍历越界，以及 Data/Test ID TLV 长度与载荷冲突，常引发缓冲越界读。请交付可嵌入的 C++20 Y.1731 OAM 流式编解码与 TLV 校验库，确保逐字节等价与零越界，单核每秒处理 75 万条以上 PDU。
