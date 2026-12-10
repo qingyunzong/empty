@@ -1,0 +1,1 @@
+微服务多协议网关解析 Thrift Binary 与 Compact Framed 字节流时，4 字节帧长超出上限、Strict/Non-Strict 版本头错位、List/Set/Map 头部声明数亿元素触发预分配耗尽、以及 Struct 字段嵌套深度失控或 Compact ZigZag Varint 超长，常引发内存溢出。请交付可导入的 Go Thrift 流式编解码与结构安全校验包，确保并发安全与畸形流零恐慌，单核每秒处理 60 万条以上消息。
