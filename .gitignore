@@ -1,0 +1,13 @@
+/build/
+/build-*/
+*.o
+*.obj
+*.gcno
+*.gcda
+*.gcov
+*.a
+*.so
+*.dylib
+*.exe
+/ikev2_*_check
+*.log

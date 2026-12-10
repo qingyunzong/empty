@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include("${CMAKE_CURRENT_LIST_DIR}/IkeV2Targets.cmake")
+
+if(TARGET ikev2::ikev2_core AND NOT TARGET ikev2::core)
+    add_library(ikev2::core ALIAS ikev2::ikev2_core)
+endif()
+
+check_required_components(IkeV2)
