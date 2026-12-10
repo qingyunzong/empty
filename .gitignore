@@ -1,0 +1,6 @@
+build/
+build-san/
+build-*/
+compile_commands.json
+*.o
+*.a
