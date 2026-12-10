@@ -1,0 +1,1 @@
+制品安全扫描引擎只读校验 Classic Zip 与 Zip64 容器字节流时，End of Central Directory（EOCD）注释长度与文件尾不闭合、Zip64 扩展信息 Extra Field 尺寸不足、Central Directory 条目声明尺寸与 Local File Header 冲突，以及多条目数据区相互重叠（Zip Bomb 构造），常引发扫描器崩溃。请交付可导入的 Go Zip/Zip64 目录与边界校验包，确保并发安全与畸形输入零恐慌，单核每秒校验 50 万个以上条目。
