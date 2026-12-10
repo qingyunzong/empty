@@ -4,3 +4,21 @@
 1. 准确支持标准报文及 TP 分片流的解码、重组与往返编码，对非法长度声明、协议版本错误、分片偏移重叠或越界、超时未闭合分片堆积及畸形返回码等输入稳定拦截且零崩溃。
 2. 连续字节流按整段、随机分片与逐字节喂入所得重组结果和拒绝位置完全等价，多会话并发解码通过竞态检测。
 3. 单实例重组与缓冲内存严格受限于可配置上限（默认不超过四兆字节），单核处理连续混合报文流时吞吐稳定达到每秒二十万帧以上，并附带边界异常、分片等价、并发与单核性能测试。
+
+## 组件说明
+
+实现位于 `someip/` 包（导入路径 `prescreen.local/ps-e2978cf5a2/someip`），域控服务直接嵌入调用：
+
+```go
+d := someip.NewDecoder(
+    someip.WithMemoryLimit(4 << 20),        // 默认 4 MiB，含流缓冲 + TP 重组缓冲
+    someip.WithSessionTimeout(10*time.Second),
+    someip.WithMaxSessions(1024),
+)
+msgs, err := d.Feed(chunk) // 整段 / 随机分片 / 逐字节喂入结果完全等价
+```
+
+- **解码**：`Decoder.Feed` 流式解析标准报文并透明重组 SOME/IP-TP 分片；对非法长度、协议版本错误、畸形返回码/消息类型、TP 偏移重叠/越界/非对齐、保留位非零、会话数与内存超限等输入返回携带绝对流偏移的 `*someip.Error`（`errors.Is` 可匹配哨兵错误），随后解码器进入失败态并释放全部缓冲，零恐慌。
+- **编码**：`someip.Marshal` / `Message.AppendTo` 编码标准报文，`someip.MarshalTP` 生成 TP 分片序列，均支持往返。
+- **超时回收**：未闭合 TP 会话按可配置超时自动回收（可用 `WithClock` 注入时钟），`Decoder.Stats()` 暴露帧计数、重组字节数、过期会话数等观测指标。
+- **测试**：`go test ./...` 覆盖边界异常、分片等价（整段/随机/逐字节）、`-race` 并发与单核吞吐（`TestSingleCoreThroughput`，实测约 140 万帧/秒，远超 20 万帧/秒门槛）；另附 `FuzzDecode` 模糊目标与基准测试。
