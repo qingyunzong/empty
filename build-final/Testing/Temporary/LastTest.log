@@ -1,0 +1,19 @@
+Start testing: Dec 11 02:25 CST
+----------------------------------------------------------
+1/1 Testing: tacacspp_tests
+1/1 Test: tacacspp_tests
+Command: "/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75494/workspace/build-final/tacacspp_tests"
+Directory: /home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75494/workspace/build-final
+"tacacspp_tests" start time: Dec 11 02:25 CST
+Output:
+----------------------------------------------------------
+319 checks, 0 failures
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tacacspp_tests" end time: Dec 11 02:25 CST
+"tacacspp_tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 11 02:25 CST

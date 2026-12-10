@@ -1,0 +1,2 @@
+/usr/bin/ar qc libtacacspp.a CMakeFiles/tacacspp.dir/src/crypto.cpp.o CMakeFiles/tacacspp.dir/src/body_parser.cpp.o CMakeFiles/tacacspp.dir/src/decoder.cpp.o CMakeFiles/tacacspp.dir/src/encoder.cpp.o
+/usr/bin/ranlib libtacacspp.a
