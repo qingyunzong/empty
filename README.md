@@ -1,0 +1,1 @@
+媒体审核网关只读校验 GIF87a/GIF89a 动图字节流时，Logical Screen Descriptor 全局调色板尺寸越出文件尾、Graphic Control Extension 固定块长偏差、Image Descriptor 局部画布矩形越出逻辑屏幕边界，以及 LZW Data Sub-blocks 缺少 `0x00` 块终结符或文件尾缺失 `;` 结束符，常引发图像解析越界。请交付可嵌入的 C++20 GIF89a 流式块定界与结构校验库，确保工作内存不超过 64 KiB 且逐字节等价，单核每秒校验 65 万个以上子块。
