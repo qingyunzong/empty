@@ -1,0 +1,1 @@
+实时流媒体接入边缘解析 RTMP Chunk Stream 交织字节流时，1 至 3 字节变长 Basic Header 的 csid 扩展越界、fmt=1/2/3 压缩头依赖前序状态缺失、Set Chunk Size 动态切换与 Extended Timestamp 跨分块边界错位，常引起消息重组错乱与巨额内存预分配。请开发可导入的 Go RTMP Chunk Stream 流式分帧与消息聚合编解码包，支持任意 csid 并发交织、严格块大小上界与控制消息校验。要求在 `-race` 与任意切片投喂下零恐慌且常驻缓冲受控，单核每秒完成 50 万个以上 Chunk 解析。
