@@ -1,0 +1,1 @@
+低延迟行情网关解码 FAST（FIX Adapted for STreaming）二进制流时，Stop-bit（SBIT）VarInt 超过 10 字节不终止、Presence Map（PMAP）超长越界、Nullable 整数偏移下溢以及 Copy/Increment/Delta/Tail 操作符引用未初始化字典槽位，常引发数值静默失真与切片恐慌。请开发可导入的 Go FAST 流式编解码与模板状态机包，完整实现 PMAP、SBIT 整数/小数/字符串与字典操作符校验。要求在 `-race` 与畸形字节流下零恐慌，单核每秒解码 50 万条以上行情消息。
