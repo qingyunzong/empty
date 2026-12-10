@@ -1,0 +1,1 @@
+楼宇自控协议网关解码 ASHRAE 135 BACnet/IP 字节流时，首字节 `0x81` BVLC 长度小于 4、NPDU 控制字节中 DNET/DLEN/SNET/SLEN 条件字段叠加超出报文末尾，以及分段 Confirmed-Request APDU 窗口大小或序列号越界，常引发偏移计算溢出与越界读。请交付可嵌入的 C++20 BACnet/IP 流式编解码与全层边界校验库，要求逐字节等价与零越界，单核每秒解析 55 万条以上报文。
