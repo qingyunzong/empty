@@ -1,0 +1,1 @@
+边缘 UDP 网关解析 RFC 9000 Version Negotiation 与 Retry 控制分组时，DCID/SCID 连接标识长度超过 20 字节上限、Version Negotiation 列表中支持版本字节数非 4 的倍数、以及 Retry 分组缺少 16 字节完整性标签或标签长度不足，常诱发切片越界恐慌。请交付可导入的 Go 版本协商与 Retry 报文流式编解码校验包，确保并发安全与畸形输入零恐慌，单核每秒处理 80 万条以上报文。
