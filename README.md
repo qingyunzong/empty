@@ -1,0 +1,1 @@
+组播路由控制面解析 RFC 3376 IGMPv3 与 RFC 3810 MLDv2 成员报告报文时，`Number of Group Records` 与 `Number of Sources` 声明数远超实际载荷、Aux Data Length 非 4 字节对齐越界、以及校验和篡改，常触发路由表分配耗尽与切片越界。请交付可导入的 Go IGMPv3/MLDv2 报文编解码与严格边界校验包，确保并发安全与畸形输入零恐慌，单核每秒处理 70 万条以上报文。
