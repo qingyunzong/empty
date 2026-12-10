@@ -1,0 +1,1 @@
+视频监控转码网关解析 H.264/AVC Annex B 字节流（`0x000001` 与 `0x00000001` 起始码）时，连续零字节填充与 `0x000003` 防竞争三字节（Emulation Prevention）交织导致 RBSP 载荷脱壳错位、forbidden_zero_bit 非零、以及 SPS/PPS Exp-Golomb 变长编码溢出 32 位边界，常引发解码器越界读取。请交付可嵌入的 C++20 Annex B NAL 分帧与 RBSP/Exp-Golomb 校验库，确保逐字节等价与零越界，单核每秒处理 60 万个以上 NAL 单元。
