@@ -1,0 +1,1 @@
+骨干网链路状态采集器解析 ISO/IEC 10589 IS-IS IIH/LSP/CSNP/PSNP 报文时，8 字节公共头中 `Length Indicator` 小于固定头长、`PDU Length` 与可变 TLV 链总和不闭合、以及 Extended IS Reachability 内部嵌套 Sub-TLV 声明长度越出父 TLV 边界，常造成缓冲区越界读取。请实现可嵌入的 C++20 IS-IS PDU 编解码与嵌套 TLV 校验库，要求零泄漏与零越界，单核每秒处理 50 万条以上 PDU。
