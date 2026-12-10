@@ -1,0 +1,1 @@
+电信计费与策略控制节点接收 RFC 6733 Diameter 二进制消息流时，报文长度非 4 字节对齐、AVP 声明长度小于 8/12 字节固定头、Vendor-Specific 标志与 Vendor-ID 缺失冲突，以及深度嵌套的 Grouped AVP 越界和尾随填充字节污染，极易导致切片越界恐慌与会话状态错乱。请交付可导入的 Go Diameter 流式分帧与 AVP 编解码校验包，精确校验 Hop-by-Hop/End-to-End 标识、强制标志位（M/V/P）与 4 字节补齐规则。要求在 `-race` 竞态检测与随机分片/畸形变异测试下零恐慌，单核每秒编解码 45 万条以上 Diameter 报文。
