@@ -1,0 +1,1 @@
+企业文件共享网关解析基于 4 字节 NetBIOS 会话头封装的 SMB2/3 复合请求（Compounded Requests）字节流时，64 字节固定头中 `NextCommand` 偏移非 8 字节对齐或指向当前消息内部形成回环、`StructureSize` 与固定结构尺寸失配以及 `SecurityBufferOffset`/`DataOffset` 越出当前复合单元边界，常导致越界读取与死循环。请实现可嵌入的 C++20 SMB2/3 流式分帧与复合链校验库，要求任意切分等价与零越界，单核每秒解析 50 万条以上请求。
