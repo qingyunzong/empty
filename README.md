@@ -1,0 +1,1 @@
+流媒体转封装网关解析 FLV 容器 Tag 字节流及 ScriptData 中的 AMF0 元数据时，`PreviousTagSize` 与前序 Tag 总长不一致、24 位 DataSize 截断、AMF0 ECMA Array 声明数亿元素触发预分配耗尽以及 Reference（`0x07`）指向自身形成对象图环路，常引发转码进程崩溃。请实现可嵌入的 C++20 FLV Tag 与 AMF0 流式编解码校验库，要求任意切分等价与零越界，单核每秒解析 50 万个以上 Tag。
