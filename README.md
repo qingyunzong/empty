@@ -1,0 +1,1 @@
+传输层协议栈解析 RFC 9000 QUIC 明文帧载荷与长/短头部变长整数时，62 位 VarInt 超过 8 字节或未采用合法前缀、STREAM/CRYPTO 帧 `offset + length` 超出 `2^62 - 1` 整数溢出、ACK 块 First Ack Range 大于 Largest Acknowledged 导致下溢，以及 PADDING 帧混杂非法帧类型，常诱发协议栈崩溃。请交付可导入的 Go QUIC 变长整数与全量帧类型流式编解码校验包，严格执行边界闭合与防溢出校验。要求 `-race` 与畸形流压测零恐慌，单核每秒处理 60 万帧以上。
