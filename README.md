@@ -1,0 +1,1 @@
+二进制分析与符号化服务离线解析 ELF64 目标文件及 `.eh_frame` DWARF 展开信息时，`e_shoff + e_shentsize * e_shnum` 整数溢出、`SHT_STRTAB` 字符串表末尾缺少 NUL 终止符、以及 CIE/FDE 长度字段 `0xFFFFFFFF` 64 位扩展与 Augmentation Data 越界，常诱发符号化服务恐慌。请实现可导入的 Go ELF64 与 `.eh_frame` 流式安全校验包，要求 `-race` 与畸形样本压测零恐慌，单核每秒完成 40 万次以上节表与 FDE 校验。
