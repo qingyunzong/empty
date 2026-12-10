@@ -1,0 +1,9 @@
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/ubifs_validator.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/ubifs-tests.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/test.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/edit_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/rebuild_cache.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/list_install_components.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/install.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/install/local.dir
+/home/delin/.local/share/gsb-workbench/pointwise-202611/formal-infrastructure-20261211/uid-75461/workspace/build/CMakeFiles/install/strip.dir

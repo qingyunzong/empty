@@ -1,0 +1,2 @@
+/usr/bin/ar qc libubifs_validator.a CMakeFiles/ubifs_validator.dir/src/crc32.cpp.o CMakeFiles/ubifs_validator.dir/src/source.cpp.o CMakeFiles/ubifs_validator.dir/src/validator.cpp.o
+/usr/bin/ranlib libubifs_validator.a

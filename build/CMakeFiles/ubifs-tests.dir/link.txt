@@ -1,0 +1,1 @@
+/usr/bin/c++ -g -Wl,--dependency-file=CMakeFiles/ubifs-tests.dir/link.d "CMakeFiles/ubifs-tests.dir/tests/test_main.cpp.o" "CMakeFiles/ubifs-tests.dir/tests/fixture.cpp.o" -o ubifs-tests  libubifs_validator.a
