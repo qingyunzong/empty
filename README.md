@@ -1,0 +1,1 @@
+分布式存储客户端与服务端解析 RFC 5531 ONC RPC over TCP Record Marking 及 XDR 二进制流时，4 字节分片头最高位 Last-Fragment 永不置位导致无限拼接、31 位分片长声明零值或突破最大消息上限、XDR 变长数组与字符串未按 4 字节对齐填充且填充字节非零，常导致内存泄漏与解析错乱。请交付可嵌入的 C++20 ONC RPC/XDR 流式分片重组与 Call/Reply 校验库。要求逐字节与整块等价、ASAN/UBSAN 零错误，单核每秒处理 50 万个以上分片。
