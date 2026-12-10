@@ -1,0 +1,1 @@
+动态路由仿真与监控节点解析 RFC 2328/5613 OSPFv2 报文及 LSA 载荷时，24 字节头 Length 与实际载荷失配、Router-LSA 声明的 `# links` 超出 LSA 长度、Fletcher-16 校验和篡改以及尾部 LLS（Link-Local Signaling）TLV 块越界，常诱发拓扑计算越界恐慌。请开发可导入的 Go OSPFv2 报文与全量 LSA 编解码校验包，要求 `-race` 与畸形输入零恐慌，单核每秒编解码 50 万条以上 LSA。
