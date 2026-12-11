@@ -1,0 +1,8 @@
+/build/
+/build-*/
+/pslot-crash-work/
+*.o
+*.a
+*.so
+*.dylib
+*.exe
