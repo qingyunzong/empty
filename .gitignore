@@ -1,0 +1,12 @@
+/build/
+/build-asan/
+/compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+*.tmp
+*.log
+.DS_Store
