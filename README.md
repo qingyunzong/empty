@@ -1,0 +1,1 @@
+写入线程把打满的 active memtable 转为 immutable 并挂入 FlushScheduler；后台 FlushJob 按 memtable_id 顺序排出 pending_outputs。若崩溃发生在 immutable 已对读取可见、输出表只写一半、或队列头已弹出但安装未完成，重启后常见同一 memtable_id 重复冲洗、键丢失，或读取仍命中本应丢弃的 immutable。交付可嵌入的 C++17 冲洗调度库：任意断电后每个 memtable_id 至多完整安装一次，可见数据与已安装输出一致；调度与写入并发零数据竞争；结合崩溃注入与排队积压压测，基准达到单核每秒不少于 52 万次写入并完成冲洗安装。
