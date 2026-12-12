@@ -1,0 +1,13 @@
+# Go test/build artifacts
+*.test
+*.out
+
+# Local persistent data and profiling output
+/tsrange-data/
+*.log
+*.prof
+
+# Editor/OS files
+.idea/
+.vscode/
+.DS_Store
