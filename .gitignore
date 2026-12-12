@@ -1,0 +1,26 @@
+# CMake and local build trees
+/build/
+/build-*/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+
+# Test and benchmark runtime data
+/gpi-test-runtime/
+/gpi-bench-runtime/
+*.gpi-data/
+
+# Compiled artifacts and profiling output
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+gmon.out
+
+# Editor/OS
+.DS_Store
+.idea/
+.vscode/
