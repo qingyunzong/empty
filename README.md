@@ -1,0 +1,1 @@
+本地 WalManager 在多线程 append 的同时把已归档 log 段 preallocate 后 recycle 复用；若崩溃落在旧 frame 尾未抹净、新 frame 只写了一半、或 recycle 标记已可见但 log_number 代次未切换，重启后常见旧提交幽灵重放、新提交丢失，或 torn write 让日志无法打开。需要可链接的 C++17 WAL 库：任意断电恢复后已确认提交集合与最后成功 fsync 一致且不含幽灵旧帧；recycle 与 append 并发不得交出可读脏尾；结合崩溃注入、延迟刷盘与 ASan 压测，基准达到单核每秒不少于 55 万次提交登记且目录始终可重新打开。
